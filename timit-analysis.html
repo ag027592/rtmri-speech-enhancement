@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive demo for evaluating speech enhancement on real-time MRI speech audio across DENOISER, PASE, REUSE, and RT-REUSE.">
+  <title>TIMIT Acoustic Analysis Demo</title>
+  <style>
+
+    :root {
+      color-scheme: light;
+      --bg: #f7f8f5;
+      --panel: #ffffff;
+      --ink: #182026;
+      --muted: #68717a;
+      --line: #d8ded8;
+      --line-strong: #b9c3bf;
+      --teal: #0d7774;
+      --wine: #8c2f4a;
+      --gold: #b87a1d;
+      --blue: #275c9f;
+      --video: #0c1117;
+      --shadow: 0 16px 45px rgba(24, 32, 38, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .shell {
+      min-height: 100vh;
+      padding: 28px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      max-width: 1640px;
+      margin: 0 auto 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .summary {
+      min-width: 170px;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--wine);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .summary strong {
+      display: block;
+      color: var(--ink);
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 1640px;
+      margin: 0 auto 18px;
+    }
+
+    .site-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 750;
+      text-decoration: none;
+    }
+
+    .site-nav a[aria-current="page"] {
+      border-color: var(--teal);
+      background: #eaf4f2;
+      color: #075f5d;
+    }
+
+    .panel {
+      max-width: 1640px;
+      margin: 0 auto 18px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .lead {
+      max-width: 980px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 12px;
+    }
+
+    a.card {
+      color: inherit;
+      text-decoration: none;
+      transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    a.card:hover {
+      border-color: var(--teal);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(24, 32, 38, 0.08);
+    }
+
+    .card .tag {
+      display: inline-flex;
+      margin: 8px 0 10px;
+      border-left: 3px solid var(--teal);
+      padding-left: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .paper-title {
+      max-width: 1180px;
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .authors {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 750;
+    }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.7fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .overview-card p {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    video,
+    audio {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+      background: var(--video);
+    }
+
+    video {
+      aspect-ratio: 4 / 3;
+      max-height: 260px;
+      object-fit: contain;
+    }
+
+    audio {
+      min-height: 42px;
+    }
+
+    .spectrum-figure {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      margin-top: 9px;
+    }
+
+    .spectrum-ylabel {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-right: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      flex: 0 0 auto;
+    }
+
+    .spectrum-yticks {
+      position: relative;
+      width: 34px;
+      height: 150px;
+      flex: 0 0 auto;
+    }
+
+    .spectrum-yticks span {
+      position: absolute;
+      right: 4px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .spectrum-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .spectrum-scroll {
+      position: relative;
+      width: 100%;
+      height: 184px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border: 1px solid #202832;
+      border-radius: 6px;
+      background: #080d12;
+      scrollbar-color: #7a8490 #10161d;
+      scrollbar-width: thin;
+    }
+
+    .spectrum {
+      display: block;
+      width: 2200px;
+      max-width: none;
+      height: 150px;
+      border: 0;
+      border-radius: 0;
+      background: #080d12;
+      object-fit: fill;
+    }
+
+    .spectrum-playhead {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: 150px;
+      background: #f7f8f5;
+      box-shadow: 0 0 0 1px rgba(8, 13, 18, 0.55), 0 0 8px rgba(247, 248, 245, 0.95);
+      pointer-events: none;
+      transform: translateX(0);
+      z-index: 2;
+    }
+
+    .spectrum-timeaxis {
+      position: absolute;
+      top: 150px;
+      left: 0;
+      height: 18px;
+    }
+
+    .spectrum-timeaxis .t-tick {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      padding-top: 3px;
+      border-top: 1px solid #5a646f;
+      color: #d3dae2;
+      font-size: 10px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .spectrum-timeaxis .t-tick--first {
+      transform: none;
+      margin-left: 1px;
+    }
+
+    .spectrum-xlabel {
+      padding-top: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .transcript {
+      max-height: 116px;
+      margin: 9px 0 0;
+      overflow: auto;
+      border-left: 3px solid var(--teal);
+      padding: 7px 9px;
+      background: #f4f7f4;
+      color: #273139;
+      font-size: 12px;
+      line-height: 1.42;
+      white-space: pre-line;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .control-row label {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    select {
+      min-width: 170px;
+      min-height: 38px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .metric {
+      border-left: 4px solid var(--blue);
+      background: #f4f7f8;
+      padding: 10px 11px;
+      border-radius: 6px;
+    }
+
+    .metric strong {
+      display: block;
+      color: var(--ink);
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .ci {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .table-note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 11.5pt;
+      line-height: 1.32;
+    }
+
+    table {
+      width: 100%;
+      min-width: 920px;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th:last-child,
+    td:last-child { border-right: 0; }
+
+    tr:last-child th,
+    tr:last-child td { border-bottom: 0; }
+
+    thead th {
+      background: #eef3ef;
+      font-weight: 800;
+    }
+
+    .figure-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .figure-grid img {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .figure-stack {
+      display: grid;
+      gap: 22px;
+      margin-top: 14px;
+    }
+
+    .figure-stack figure {
+      margin: 0;
+    }
+
+    .figure-stack img {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .figure-stack figcaption {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 11.5pt;
+      line-height: 1.32;
+    }
+
+    .timit-audio-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .timit-audio-row {
+      display: grid;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .timit-audio-row--reference {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .timit-audio-row--enhanced {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .timit-audio-grid .card {
+      padding: 10px;
+    }
+
+    .timit-audio-grid h3 {
+      font-size: 13pt;
+      line-height: 1.15;
+    }
+
+    .timit-audio-grid .card .tag {
+      margin: 4px 0 7px;
+      padding-left: 6px;
+      font-size: 10.5pt;
+      line-height: 1.2;
+    }
+
+    .timit-audio-grid audio {
+      min-height: 30px;
+    }
+
+    .timit-audio-grid .spectrum-figure {
+      margin-top: 6px;
+    }
+
+    .timit-audio-grid .spectrum-ylabel {
+      height: 118px;
+      font-size: 8.5pt;
+    }
+
+    .timit-audio-grid .spectrum-yticks {
+      width: 44px;
+      height: 118px;
+    }
+
+    .timit-audio-grid .spectrum-yticks span,
+    .timit-audio-grid .spectrum-timeaxis .t-tick,
+    .timit-audio-grid .spectrum-xlabel {
+      font-size: 8.5pt;
+    }
+
+    .timit-audio-grid .spectrum-scroll {
+      height: 144px;
+    }
+
+    .timit-audio-grid .spectrum,
+    .timit-audio-grid .spectrum-playhead {
+      height: 118px;
+    }
+
+    .timit-audio-grid .spectrum {
+      width: 1500px;
+    }
+
+    .timit-audio-grid .spectrum-timeaxis {
+      top: 118px;
+      height: 16px;
+    }
+
+    .timit-audio-grid .card-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .timit-audio-grid .metric {
+      border-left-width: 3px;
+      padding: 7px 8px;
+      border-radius: 4px;
+    }
+
+    .timit-audio-grid .metric strong {
+      font-size: 15pt;
+      line-height: 1.05;
+    }
+
+    .timit-audio-grid .metric span {
+      font-size: 8.5pt;
+      line-height: 1.2;
+    }
+
+    .timit-control-row {
+      display: grid;
+      grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+      align-items: start;
+      gap: 16px;
+    }
+
+    .shared-transcript-block {
+      display: grid;
+      min-width: 0;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .transcript.timit-shared-transcript {
+      max-height: 132px;
+      margin: 0;
+      padding: 10px 12px;
+      font-size: 11.5pt;
+      font-weight: 400;
+      line-height: 1.32;
+    }
+
+    .note-list {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .note-list li {
+      border-left: 3px solid var(--teal);
+      padding-left: 10px;
+    }
+
+    body,
+    p,
+    .lead,
+    .authors,
+    .overview-card p,
+    .note-list {
+      font-size: 13pt;
+      line-height: 1.42;
+    }
+
+    .summary,
+    .site-nav a,
+    .card .tag,
+    .control-row label,
+    select,
+    table,
+    th,
+    td,
+    .metric span,
+    .ci {
+      font-size: 11.5pt;
+      line-height: 1.34;
+    }
+
+    .transcript {
+      font-size: 11.5pt;
+      line-height: 1.36;
+    }
+
+    h1 {
+      font-size: clamp(22pt, 3.2vw, 34pt);
+    }
+
+    .paper-title {
+      font-size: clamp(22pt, 3vw, 34pt);
+    }
+
+    h2 {
+      font-size: 16pt;
+    }
+
+    h3 {
+      font-size: 13pt;
+    }
+
+    .eyebrow {
+      font-size: 10pt;
+    }
+
+    .summary strong,
+    .metric strong {
+      font-size: 16pt;
+    }
+
+    .site-nav a {
+      min-height: 40px;
+      padding: 8px 12px;
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    table {
+      min-width: 1500px;
+    }
+
+    th,
+    td {
+      padding: 11px 12px;
+    }
+
+    .transcript {
+      max-height: 190px;
+      padding: 9px 10px;
+    }
+
+    .metric {
+      padding: 12px 13px;
+    }
+
+    .spectrum-ylabel,
+    .spectrum-yticks span,
+    .spectrum-timeaxis .t-tick,
+    .spectrum-xlabel {
+      font-size: 8.5pt;
+    }
+
+    .spectrum-yticks {
+      width: 42px;
+    }
+
+    @media (max-width: 1080px) {
+      .card-grid,
+      .metric-grid,
+      .figure-grid,
+      .intro-grid {
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+      }
+
+      .timit-audio-row--enhanced {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .shell { padding: 18px; }
+      header { align-items: stretch; flex-direction: column; }
+      .summary { text-align: left; }
+      h1 { font-size: 24pt; }
+      .card-grid,
+      .metric-grid,
+      .figure-grid,
+      .intro-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .timit-audio-row--reference,
+      .timit-audio-row--enhanced {
+        grid-template-columns: 1fr;
+      }
+
+      .timit-control-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">Paired TIMIT acoustic probes</p>
+        <h1>TIMIT Acoustic Analysis Demo</h1>
+      </div>
+      <div class="summary">
+        <strong>288</strong>
+        analyzed audio files
+      </div>
+    </header>
+
+    <nav class="site-nav" aria-label="Demo pages">
+      <a href="index.html">Overview</a>
+      <a href="dsp-comparison.html">Post-DSP Audio</a>
+      <a href="raw-rtmri.html">Raw Audio</a>
+      <a href="timit-analysis.html" aria-current="page">TIMIT Acoustic Analysis</a>
+    </nav>
+
+    <section class="panel">
+      <h2>Research Question</h2>
+      <p class="lead">This page uses clean Lab recordings from the four paired TIMIT speakers as references. MRI scanner noise is synthetically added to create Noisy (add), and the noisy signals are then enhanced with DENOISER, PASE, REUSE, and RT-REUSE. The goal is to illustrate possible changes in speaker-related and acoustic cues, not only whether the output sounds cleaner.</p>
+      <ul class="note-list">
+        <li>The speaker-reference ABX proxy compares each processed sample with clean same-speaker and other-speaker references for the same sentence block.</li>
+        <li>The nearest-speaker mismatch proxy reports how often the nearest clean reference is not from the source speaker; lower is better.</li>
+        <li>Formant, F0, harmonicity, envelope, and spectral-flux probes summarize phonetic, harmonic, and time-varying acoustic preservation.</li>
+        <li>Uncertainty is shown as 95% speaker-cluster bootstrap confidence intervals from 5,000 resamples, resampling speaker IDs with replacement.</li>
+        <li><strong>Scope:</strong> These are illustrative, demo-only summaries and are not the manuscript's reported vowel-category ABX, PLV, FGER/FEE, SpkSim, or LPS analyses.</li>
+      </ul>
+      <div class="metric-grid">
+        <div class="metric"><strong>4</strong><span>paired speakers</span></div>
+        <div class="metric"><strong>12</strong><span>common sentence blocks</span></div>
+        <div class="metric"><strong>6</strong><span>clean/additive conditions</span></div>
+        <div class="metric"><strong>100%</strong><span>clean-reference ABX ceiling</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Summary Across The Paired Additive Subset</h2>
+      
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Condition</th>
+              <th scope="col">Speaker-reference ABX proxy (%)</th>
+              <th scope="col">Nearest-speaker mismatch proxy (%)</th>
+              <th scope="col">F1-F3 drift (Hz)</th>
+              <th scope="col">F0 drift (%)</th>
+              <th scope="col">Periodicity retained (%)</th>
+              <th scope="col">Amplitude-envelope r</th>
+              <th scope="col">Spectral-flux r</th>
+            </tr>
+          </thead>
+          <tbody>
+
+          <tr>
+            <th scope="row">Clean Lab</th>
+            <td>100.0 &plusmn; 0.00</td>
+            <td>0.0 &plusmn; 0.00</td>
+            <td>0 &plusmn; 0.00</td>
+            <td>0.0 &plusmn; 0.00</td>
+            <td>100 &plusmn; 0.00</td>
+            <td>1.00 &plusmn; 0.00</td>
+            <td>1.00 &plusmn; 0.00</td>
+          </tr>
+          <tr>
+            <th scope="row">Noisy (add)</th>
+            <td>53.5 &plusmn; 29.86</td>
+            <td>75.0 &plusmn; 25.00</td>
+            <td>532 &plusmn; 88.37</td>
+            <td>63.0 &plusmn; 22.11</td>
+            <td>81 &plusmn; 1.84</td>
+            <td>0.57 &plusmn; 0.20</td>
+            <td>0.57 &plusmn; 0.02</td>
+          </tr>
+          <tr>
+            <th scope="row">DENOISER (add)</th>
+            <td>66.7 &plusmn; 12.50</td>
+            <td>72.9 &plusmn; 27.08</td>
+            <td>203 &plusmn; 38.76</td>
+            <td>5.1 &plusmn; 5.16</td>
+            <td>108 &plusmn; 2.06</td>
+            <td>0.98 &plusmn; 0.02</td>
+            <td>0.60 &plusmn; 0.02</td>
+          </tr>
+          <tr>
+            <th scope="row">PASE (add)</th>
+            <td>80.6 &plusmn; 13.19</td>
+            <td>43.8 &plusmn; 31.25</td>
+            <td>107 &plusmn; 43.88</td>
+            <td>6.0 &plusmn; 4.28</td>
+            <td>107 &plusmn; 4.71</td>
+            <td>0.99 &plusmn; 0.00</td>
+            <td>0.71 &plusmn; 0.04</td>
+          </tr>
+          <tr>
+            <th scope="row">REUSE (add)</th>
+            <td>81.2 &plusmn; 17.36</td>
+            <td>39.6 &plusmn; 37.50</td>
+            <td>167 &plusmn; 176.68</td>
+            <td>5.2 &plusmn; 3.74</td>
+            <td>102 &plusmn; 3.38</td>
+            <td>0.99 &plusmn; 0.01</td>
+            <td>0.75 &plusmn; 0.02</td>
+          </tr>
+          <tr>
+            <th scope="row">RT-REUSE (add)</th>
+            <td>79.9 &plusmn; 13.89</td>
+            <td>43.8 &plusmn; 31.25</td>
+            <td>226 &plusmn; 6.64</td>
+            <td>5.2 &plusmn; 3.78</td>
+            <td>106 &plusmn; 4.99</td>
+            <td>0.99 &plusmn; 0.01</td>
+            <td>0.66 &plusmn; 0.03</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Values after &plusmn; are 95% speaker-cluster bootstrap CI half-widths computed with 5,000 resamples over speaker IDs.</p>
+      <div class="figure-stack">
+        <figure>
+          <img src="demo_media/timit_analysis/fig_speaker_fidelity.png?v=manuscript-sync-v5-rtreuse" alt="TIMIT analysis figure">
+          <figcaption>Y-axis: the speaker-reference ABX proxy is the percentage of correct same-versus-other-speaker triplets; the nearest-speaker mismatch proxy is the percentage of nearest-reference shifts. Error bars show 95% speaker-cluster bootstrap confidence intervals from 5,000 resamples.</figcaption>
+        </figure>
+<figure>
+          <img src="demo_media/timit_analysis/fig_phonetic_drift.png?v=manuscript-sync-v5-rtreuse" alt="TIMIT analysis figure">
+          <figcaption>Y-axis: mean absolute F1--F3 formant drift in Hz and mean absolute F0 drift in percent, both relative to clean Lab audio.</figcaption>
+        </figure>
+<figure>
+          <img src="demo_media/timit_analysis/fig_acoustic_preservation.png?v=manuscript-sync-v5-rtreuse" alt="TIMIT analysis figure">
+          <figcaption>Y-axis: periodicity retained as percent of clean Lab, plus Pearson r with clean Lab amplitude-envelope and spectral-flux trajectories.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Interactive Audio Examples</h2>
+      <p class="lead">Select a speaker and sentence block, then compare Clean Lab, Noisy (add), and each SE output. The spectrogram scrolls with playback for timing inspection.</p>
+      <div class="control-row timit-control-row">
+        <label>Speaker / block
+          <select id="sample-select">
+            <option value="F1_001_005">F1 / 001_005</option>
+<option value="F1_006_010">F1 / 006_010</option>
+<option value="F5_001_005">F5 / 001_005</option>
+<option value="F5_006_010">F5 / 006_010</option>
+<option value="M1_001_005">M1 / 001_005</option>
+<option value="M1_006_010">M1 / 006_010</option>
+<option value="M3_001_005">M3 / 001_005</option>
+<option value="M3_006_010">M3 / 006_010</option>
+          </select>
+        </label>
+        <div class="shared-transcript-block">
+          <span>Transcript</span>
+          <p class="transcript timit-shared-transcript" id="sample-transcript"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="timit-audio-grid">
+        <div class="timit-audio-row timit-audio-row--reference">
+          
+        <article class="card audio-card">
+          <h3 data-condition-title="clean">Clean Lab</h3>
+          <span class="tag">Lab reference</span>
+          <audio controls preload="none" data-audio="clean" data-item="" data-condition="clean"></audio>
+          <div data-spectrum-slot="clean"></div>
+          <div class="metric-grid card-metrics">
+            <div class="metric"><strong data-stat="clean:nearest">n/a</strong><span>Nearest clean speaker</span></div>
+            <div class="metric"><strong data-stat="clean:formant">n/a</strong><span>F1-F3 drift (Hz)</span></div>
+            <div class="metric"><strong data-stat="clean:f0">n/a</strong><span>F0 drift (%)</span></div>
+            <div class="metric"><strong data-stat="clean:env">n/a</strong><span>Amplitude-envelope r</span></div>
+          </div>
+        </article>
+        <article class="card audio-card">
+          <h3 data-condition-title="add_noisy">Noisy (add)</h3>
+          <span class="tag">Noisy (add) probe</span>
+          <audio controls preload="none" data-audio="add_noisy" data-item="" data-condition="add_noisy"></audio>
+          <div data-spectrum-slot="add_noisy"></div>
+          <div class="metric-grid card-metrics">
+            <div class="metric"><strong data-stat="add_noisy:nearest">n/a</strong><span>Nearest clean speaker</span></div>
+            <div class="metric"><strong data-stat="add_noisy:formant">n/a</strong><span>F1-F3 drift (Hz)</span></div>
+            <div class="metric"><strong data-stat="add_noisy:f0">n/a</strong><span>F0 drift (%)</span></div>
+            <div class="metric"><strong data-stat="add_noisy:env">n/a</strong><span>Amplitude-envelope r</span></div>
+          </div>
+        </article>
+        </div>
+        <div class="timit-audio-row timit-audio-row--enhanced">
+          
+        <article class="card audio-card">
+          <h3 data-condition-title="add_meta">DENOISER (add)</h3>
+          <span class="tag">SE output</span>
+          <audio controls preload="none" data-audio="add_meta" data-item="" data-condition="add_meta"></audio>
+          <div data-spectrum-slot="add_meta"></div>
+          <div class="metric-grid card-metrics">
+            <div class="metric"><strong data-stat="add_meta:nearest">n/a</strong><span>Nearest clean speaker</span></div>
+            <div class="metric"><strong data-stat="add_meta:formant">n/a</strong><span>F1-F3 drift (Hz)</span></div>
+            <div class="metric"><strong data-stat="add_meta:f0">n/a</strong><span>F0 drift (%)</span></div>
+            <div class="metric"><strong data-stat="add_meta:env">n/a</strong><span>Amplitude-envelope r</span></div>
+          </div>
+        </article>
+        <article class="card audio-card">
+          <h3 data-condition-title="add_pase">PASE (add)</h3>
+          <span class="tag">SE output</span>
+          <audio controls preload="none" data-audio="add_pase" data-item="" data-condition="add_pase"></audio>
+          <div data-spectrum-slot="add_pase"></div>
+          <div class="metric-grid card-metrics">
+            <div class="metric"><strong data-stat="add_pase:nearest">n/a</strong><span>Nearest clean speaker</span></div>
+            <div class="metric"><strong data-stat="add_pase:formant">n/a</strong><span>F1-F3 drift (Hz)</span></div>
+            <div class="metric"><strong data-stat="add_pase:f0">n/a</strong><span>F0 drift (%)</span></div>
+            <div class="metric"><strong data-stat="add_pase:env">n/a</strong><span>Amplitude-envelope r</span></div>
+          </div>
+        </article>
+        <article class="card audio-card">
+          <h3 data-condition-title="add_reuse">REUSE (add)</h3>
+          <span class="tag">SE output</span>
+          <audio controls preload="none" data-audio="add_reuse" data-item="" data-condition="add_reuse"></audio>
+          <div data-spectrum-slot="add_reuse"></div>
+          <div class="metric-grid card-metrics">
+            <div class="metric"><strong data-stat="add_reuse:nearest">n/a</strong><span>Nearest clean speaker</span></div>
+            <div class="metric"><strong data-stat="add_reuse:formant">n/a</strong><span>F1-F3 drift (Hz)</span></div>
+            <div class="metric"><strong data-stat="add_reuse:f0">n/a</strong><span>F0 drift (%)</span></div>
+            <div class="metric"><strong data-stat="add_reuse:env">n/a</strong><span>Amplitude-envelope r</span></div>
+          </div>
+        </article>
+        <article class="card audio-card">
+          <h3 data-condition-title="add_rt_reuse">RT-REUSE (add)</h3>
+          <span class="tag">SE output</span>
+          <audio controls preload="none" data-audio="add_rt_reuse" data-item="" data-condition="add_rt_reuse"></audio>
+          <div data-spectrum-slot="add_rt_reuse"></div>
+          <div class="metric-grid card-metrics">
+            <div class="metric"><strong data-stat="add_rt_reuse:nearest">n/a</strong><span>Nearest clean speaker</span></div>
+            <div class="metric"><strong data-stat="add_rt_reuse:formant">n/a</strong><span>F1-F3 drift (Hz)</span></div>
+            <div class="metric"><strong data-stat="add_rt_reuse:f0">n/a</strong><span>F0 drift (%)</span></div>
+            <div class="metric"><strong data-stat="add_rt_reuse:env">n/a</strong><span>Amplitude-envelope r</span></div>
+          </div>
+        </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const manifest = {"conditions": [{"id": "clean", "label": "Clean Lab", "group": "Lab reference"}, {"id": "add_noisy", "label": "Noisy (add)", "group": "Noisy (add) probe"}, {"id": "add_meta", "label": "DENOISER (add)", "group": "SE output"}, {"id": "add_pase", "label": "PASE (add)", "group": "SE output"}, {"id": "add_reuse", "label": "REUSE (add)", "group": "SE output"}, {"id": "add_rt_reuse", "label": "RT-REUSE (add)", "group": "SE output"}], "samples": [{"id": "F1_001_005", "speaker": "F1", "gender": "Female", "block": "001_005", "transcript": "This was easy for us.\nJane may earn more money by working hard.\nShe is thinner than I am.\nBright sunshine shimmers on the ocean.\nNothing is as offensive as innocence.", "media": {"clean": {"label": "Clean Lab", "audio": "demo_media/timit_analysis/audio/F1_001_005/clean.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_001_005/clean_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.404, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F1", "same_speaker_distance": 0.0, "nearest_distance": 0.0, "formant_drift_hz": 0.0, "f0_drift_pct": 0.0, "harmonicity_retention_pct": 100.0, "envelope_corr": 0.9999999999999998, "flux_corr": 0.9999999999999998}}, "add_noisy": {"label": "Noisy (add)", "audio": "demo_media/timit_analysis/audio/F1_001_005/add_noisy.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_001_005/add_noisy_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.404, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F1", "same_speaker_distance": 28.35435490253772, "nearest_distance": 28.35435490253772, "formant_drift_hz": 481.16124038497645, "f0_drift_pct": 6.042291314464288, "harmonicity_retention_pct": 101.41214306521084, "envelope_corr": 0.2651187648159478, "flux_corr": 0.5447036253004168}}, "add_meta": {"label": "DENOISER (add)", "audio": "demo_media/timit_analysis/audio/F1_001_005/add_meta.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_001_005/add_meta_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.404, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F1", "same_speaker_distance": 13.770176474529679, "nearest_distance": 13.770176474529679, "formant_drift_hz": 141.63300551491034, "f0_drift_pct": 17.035558981648542, "harmonicity_retention_pct": 115.29578882588932, "envelope_corr": 0.9765317158545831, "flux_corr": 0.596322168976926}}, "add_pase": {"label": "PASE (add)", "audio": "demo_media/timit_analysis/audio/F1_001_005/add_pase.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_001_005/add_pase_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.404, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "M3", "same_speaker_distance": 12.24827378930741, "nearest_distance": 10.880784258565988, "formant_drift_hz": 44.698240543870234, "f0_drift_pct": 16.67937015426391, "harmonicity_retention_pct": 117.66520707865249, "envelope_corr": 0.9832234979618009, "flux_corr": 0.6667853012032098}}, "add_reuse": {"label": "REUSE (add)", "audio": "demo_media/timit_analysis/audio/F1_001_005/add_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_001_005/add_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.404, "metrics": {"speaker_abx_triplets": 0, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F5", "same_speaker_distance": 22.60115985270382, "nearest_distance": 20.679930947440205, "formant_drift_hz": 165.92295201394998, "f0_drift_pct": 16.473042562911637, "harmonicity_retention_pct": 118.58908409257451, "envelope_corr": 0.9676655355245247, "flux_corr": 0.6978023743939159}}, "add_rt_reuse": {"label": "RT-REUSE (add)", "audio": "demo_media/timit_analysis/audio/F1_001_005/add_rt_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_001_005/add_rt_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.404, "metrics": {"speaker_abx_triplets": 0, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F5", "same_speaker_distance": 16.66059568347333, "nearest_distance": 14.834297107996363, "formant_drift_hz": 80.44218226185626, "f0_drift_pct": 15.83537282515674, "harmonicity_retention_pct": 124.96168749378869, "envelope_corr": 0.9892000731410777, "flux_corr": 0.6642331862389441}}}}, {"id": "F1_006_010", "speaker": "F1", "gender": "Female", "block": "006_010", "transcript": "Why yell or worry over silly items.\nWhere were you while we were away?\nAre your grades higher or lower than Nancy's.\nHe will allow a rare lie.\nWill robin wear a yellow lily.", "media": {"clean": {"label": "Clean Lab", "audio": "demo_media/timit_analysis/audio/F1_006_010/clean.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_006_010/clean_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.717, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F1", "same_speaker_distance": 0.0, "nearest_distance": 0.0, "formant_drift_hz": 0.0, "f0_drift_pct": 0.0, "harmonicity_retention_pct": 100.0, "envelope_corr": 1.0, "flux_corr": 1.0}}, "add_noisy": {"label": "Noisy (add)", "audio": "demo_media/timit_analysis/audio/F1_006_010/add_noisy.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_006_010/add_noisy_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.717, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F1", "same_speaker_distance": 32.9905842262653, "nearest_distance": 32.9905842262653, "formant_drift_hz": 523.6293920942879, "f0_drift_pct": 66.23965239082116, "harmonicity_retention_pct": 69.69058710038615, "envelope_corr": 0.2677863502141854, "flux_corr": 0.46813713468950413}}, "add_meta": {"label": "DENOISER (add)", "audio": "demo_media/timit_analysis/audio/F1_006_010/add_meta.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_006_010/add_meta_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.717, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F1", "same_speaker_distance": 23.505060891207407, "nearest_distance": 23.505060891207407, "formant_drift_hz": 735.6815916600775, "f0_drift_pct": 12.161701321749879, "harmonicity_retention_pct": 91.34201590047803, "envelope_corr": 0.8616638842605132, "flux_corr": 0.5293719801552398}}, "add_pase": {"label": "PASE (add)", "audio": "demo_media/timit_analysis/audio/F1_006_010/add_pase.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_006_010/add_pase_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.717, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F1", "same_speaker_distance": 13.66985756769835, "nearest_distance": 13.66985756769835, "formant_drift_hz": 85.24864035694088, "f0_drift_pct": 2.60554523639454, "harmonicity_retention_pct": 107.27263240592453, "envelope_corr": 0.9900448691772118, "flux_corr": 0.6073981449491178}}, "add_reuse": {"label": "REUSE (add)", "audio": "demo_media/timit_analysis/audio/F1_006_010/add_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_006_010/add_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.717, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F5", "same_speaker_distance": 22.42225635057262, "nearest_distance": 21.260220592401527, "formant_drift_hz": 436.20962918722563, "f0_drift_pct": 3.093257610564459, "harmonicity_retention_pct": 108.98860163684583, "envelope_corr": 0.9721780679302627, "flux_corr": 0.6900906838127335}}, "add_rt_reuse": {"label": "RT-REUSE (add)", "audio": "demo_media/timit_analysis/audio/F1_006_010/add_rt_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/F1_006_010/add_rt_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.717, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F1", "same_speaker_distance": 17.108681710266815, "nearest_distance": 17.108681710266815, "formant_drift_hz": 140.48868438166627, "f0_drift_pct": 3.8588257166536826, "harmonicity_retention_pct": 111.34265976764456, "envelope_corr": 0.9936739823953499, "flux_corr": 0.6659041494071775}}}}, {"id": "F5_001_005", "speaker": "F5", "gender": "Female", "block": "001_005", "transcript": "This was easy for us.\nJane may earn more money by working hard.\nShe is thinner than I am.\nBright sunshine shimmers on the ocean.\nNothing is as offensive as innocence.", "media": {"clean": {"label": "Clean Lab", "audio": "demo_media/timit_analysis/audio/F5_001_005/clean.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_001_005/clean_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.279, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F5", "same_speaker_distance": 0.0, "nearest_distance": 0.0, "formant_drift_hz": 0.0, "f0_drift_pct": 0.0, "harmonicity_retention_pct": 100.0, "envelope_corr": 1.0, "flux_corr": 1.0}}, "add_noisy": {"label": "Noisy (add)", "audio": "demo_media/timit_analysis/audio/F5_001_005/add_noisy.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_001_005/add_noisy_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.279, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 33.14814152409362, "nearest_distance": 29.987599205215314, "formant_drift_hz": 517.1260689738488, "f0_drift_pct": 64.60998874719853, "harmonicity_retention_pct": 62.43979883632371, "envelope_corr": 0.2036373516644719, "flux_corr": 0.49928778211696234}}, "add_meta": {"label": "DENOISER (add)", "audio": "demo_media/timit_analysis/audio/F5_001_005/add_meta.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_001_005/add_meta_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.279, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 17.501081168951384, "nearest_distance": 16.345755232785994, "formant_drift_hz": 176.75526063172444, "f0_drift_pct": 0.7503799601808621, "harmonicity_retention_pct": 111.47905447368542, "envelope_corr": 0.989061386974918, "flux_corr": 0.5602456775160323}}, "add_pase": {"label": "PASE (add)", "audio": "demo_media/timit_analysis/audio/F5_001_005/add_pase.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_001_005/add_pase_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.279, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "M3", "same_speaker_distance": 11.096406893965094, "nearest_distance": 9.494263736049232, "formant_drift_hz": 87.44499820022679, "f0_drift_pct": 2.7739042729862113, "harmonicity_retention_pct": 104.06247688402432, "envelope_corr": 0.9923362445978658, "flux_corr": 0.5722074389438944}}, "add_reuse": {"label": "REUSE (add)", "audio": "demo_media/timit_analysis/audio/F5_001_005/add_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_001_005/add_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.279, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F5", "same_speaker_distance": 15.331552127167429, "nearest_distance": 15.331552127167429, "formant_drift_hz": 41.242250090603726, "f0_drift_pct": 0.6274333073415425, "harmonicity_retention_pct": 103.62752610469947, "envelope_corr": 0.9954088780092868, "flux_corr": 0.760779227745787}}, "add_rt_reuse": {"label": "RT-REUSE (add)", "audio": "demo_media/timit_analysis/audio/F5_001_005/add_rt_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_001_005/add_rt_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.279, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "M3", "same_speaker_distance": 13.858980893829397, "nearest_distance": 12.288499359915733, "formant_drift_hz": 163.45513930034372, "f0_drift_pct": 0.4735885690478367, "harmonicity_retention_pct": 105.09774038399344, "envelope_corr": 0.9968094970329382, "flux_corr": 0.6274984724296111}}}}, {"id": "F5_006_010", "speaker": "F5", "gender": "Female", "block": "006_010", "transcript": "Why yell or worry over silly items.\nWhere were you while we were away?\nAre your grades higher or lower than Nancy's.\nHe will allow a rare lie.\nWill robin wear a yellow lily.", "media": {"clean": {"label": "Clean Lab", "audio": "demo_media/timit_analysis/audio/F5_006_010/clean.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_006_010/clean_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.373, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "F5", "same_speaker_distance": 0.0, "nearest_distance": 0.0, "formant_drift_hz": 0.0, "f0_drift_pct": 0.0, "harmonicity_retention_pct": 100.0, "envelope_corr": 0.9999999999999998, "flux_corr": 0.9999999999999998}}, "add_noisy": {"label": "Noisy (add)", "audio": "demo_media/timit_analysis/audio/F5_006_010/add_noisy.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_006_010/add_noisy_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.373, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 32.48087559696037, "nearest_distance": 31.81673437476856, "formant_drift_hz": 562.1694128874833, "f0_drift_pct": 93.4668745608626, "harmonicity_retention_pct": 68.45388613735285, "envelope_corr": 0.368908059197995, "flux_corr": 0.5288554978334797}}, "add_meta": {"label": "DENOISER (add)", "audio": "demo_media/timit_analysis/audio/F5_006_010/add_meta.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_006_010/add_meta_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.373, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 16.34119146183513, "nearest_distance": 15.47293934630635, "formant_drift_hz": 36.58480345676393, "f0_drift_pct": 0.27388387853200263, "harmonicity_retention_pct": 105.8924451561844, "envelope_corr": 0.9970293688363687, "flux_corr": 0.50298043019666}}, "add_pase": {"label": "PASE (add)", "audio": "demo_media/timit_analysis/audio/F5_006_010/add_pase.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_006_010/add_pase_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.373, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 12.785746746367245, "nearest_distance": 10.509688459574347, "formant_drift_hz": 323.7535353239888, "f0_drift_pct": 0.6877119824642483, "harmonicity_retention_pct": 102.06700794696405, "envelope_corr": 0.9951869084912379, "flux_corr": 0.5695948873314528}}, "add_reuse": {"label": "REUSE (add)", "audio": "demo_media/timit_analysis/audio/F5_006_010/add_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_006_010/add_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.373, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "M1", "same_speaker_distance": 17.03399793445352, "nearest_distance": 17.004698296909382, "formant_drift_hz": 215.38370296559788, "f0_drift_pct": 0.061767102051887686, "harmonicity_retention_pct": 102.81287153116621, "envelope_corr": 0.9985262943038833, "flux_corr": 0.7136377044337375}}, "add_rt_reuse": {"label": "RT-REUSE (add)", "audio": "demo_media/timit_analysis/audio/F5_006_010/add_rt_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/F5_006_010/add_rt_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.373, "metrics": {"speaker_abx_triplets": 0, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "M3", "same_speaker_distance": 16.200859448411606, "nearest_distance": 14.890747907869628, "formant_drift_hz": 300.21236431873893, "f0_drift_pct": 0.09321675795025638, "harmonicity_retention_pct": 103.5441076548034, "envelope_corr": 0.9983079370874689, "flux_corr": 0.5709791145226142}}}}, {"id": "M1_001_005", "speaker": "M1", "gender": "Male", "block": "001_005", "transcript": "This was easy for us.\nJane may earn more money by working hard.\nShe is thinner than I am.\nBright sunshine shimmers on the ocean.\nNothing is as offensive as innocence.", "media": {"clean": {"label": "Clean Lab", "audio": "demo_media/timit_analysis/audio/M1_001_005/clean.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_001_005/clean_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 17.006, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M1", "same_speaker_distance": 0.0, "nearest_distance": 0.0, "formant_drift_hz": 0.0, "f0_drift_pct": 0.0, "harmonicity_retention_pct": 100.0, "envelope_corr": 1.0, "flux_corr": 1.0}}, "add_noisy": {"label": "Noisy (add)", "audio": "demo_media/timit_analysis/audio/M1_001_005/add_noisy.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_001_005/add_noisy_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 17.006, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 31.52162323104976, "nearest_distance": 27.792534545611133, "formant_drift_hz": 938.4014940006173, "f0_drift_pct": 88.94517295342008, "harmonicity_retention_pct": 74.14805375202397, "envelope_corr": 0.38990006907461755, "flux_corr": 0.6574478453047256}}, "add_meta": {"label": "DENOISER (add)", "audio": "demo_media/timit_analysis/audio/M1_001_005/add_meta.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_001_005/add_meta_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 17.006, "metrics": {"speaker_abx_triplets": 0, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 21.44009853803562, "nearest_distance": 19.103782460007007, "formant_drift_hz": 171.37500808991754, "f0_drift_pct": 0.010589263422266985, "harmonicity_retention_pct": 107.94789663806283, "envelope_corr": 0.9937730600026052, "flux_corr": 0.674831120437259}}, "add_pase": {"label": "PASE (add)", "audio": "demo_media/timit_analysis/audio/M1_001_005/add_pase.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_001_005/add_pase_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 17.006, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "M3", "same_speaker_distance": 11.931608688918496, "nearest_distance": 10.017085333388831, "formant_drift_hz": 64.7271806548171, "f0_drift_pct": 1.791514414323387, "harmonicity_retention_pct": 100.21424609865326, "envelope_corr": 0.993807647774261, "flux_corr": 0.7405030215424985}}, "add_reuse": {"label": "REUSE (add)", "audio": "demo_media/timit_analysis/audio/M1_001_005/add_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_001_005/add_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 17.006, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M1", "same_speaker_distance": 19.05872550622491, "nearest_distance": 19.05872550622491, "formant_drift_hz": 117.09697257065004, "f0_drift_pct": 0.37073285893701824, "harmonicity_retention_pct": 101.78200758085742, "envelope_corr": 0.9963120993008973, "flux_corr": 0.7901110952476507}}, "add_rt_reuse": {"label": "RT-REUSE (add)", "audio": "demo_media/timit_analysis/audio/M1_001_005/add_rt_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_001_005/add_rt_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 17.006, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "M3", "same_speaker_distance": 13.37244646227779, "nearest_distance": 13.158276444974623, "formant_drift_hz": 105.93554957891114, "f0_drift_pct": 0.5359055757085588, "harmonicity_retention_pct": 108.8142089675578, "envelope_corr": 0.9952020927034705, "flux_corr": 0.6941838346597935}}}}, {"id": "M1_006_010", "speaker": "M1", "gender": "Male", "block": "006_010", "transcript": "Why yell or worry over silly items.\nWhere were you while we were away?\nAre your grades higher or lower than Nancy's.\nHe will allow a rare lie.\nWill robin wear a yellow lily.", "media": {"clean": {"label": "Clean Lab", "audio": "demo_media/timit_analysis/audio/M1_006_010/clean.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_006_010/clean_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.004, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M1", "same_speaker_distance": 0.0, "nearest_distance": 0.0, "formant_drift_hz": 0.0, "f0_drift_pct": 0.0, "harmonicity_retention_pct": 100.0, "envelope_corr": 0.9999999999999998, "flux_corr": 0.9999999999999998}}, "add_noisy": {"label": "Noisy (add)", "audio": "demo_media/timit_analysis/audio/M1_006_010/add_noisy.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_006_010/add_noisy_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.004, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 34.5830093969959, "nearest_distance": 33.028693270397405, "formant_drift_hz": 625.4355694215391, "f0_drift_pct": null, "harmonicity_retention_pct": 88.34982026336378, "envelope_corr": 0.11455858910736855, "flux_corr": 0.3315195436826482}}, "add_meta": {"label": "DENOISER (add)", "audio": "demo_media/timit_analysis/audio/M1_006_010/add_meta.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_006_010/add_meta_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.004, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 20.311644990904007, "nearest_distance": 19.83508075078149, "formant_drift_hz": 109.05181600316784, "f0_drift_pct": 0.27488184019206685, "harmonicity_retention_pct": 104.44804281885422, "envelope_corr": 0.9967160682677612, "flux_corr": 0.49168185800565817}}, "add_pase": {"label": "PASE (add)", "audio": "demo_media/timit_analysis/audio/M1_006_010/add_pase.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_006_010/add_pase_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.004, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "M3", "same_speaker_distance": 15.31974326091822, "nearest_distance": 12.691977841565354, "formant_drift_hz": 84.54212184346363, "f0_drift_pct": 0.6914120091100168, "harmonicity_retention_pct": 101.23847514712484, "envelope_corr": 0.9931212756278681, "flux_corr": 0.6373730977086279}}, "add_reuse": {"label": "REUSE (add)", "audio": "demo_media/timit_analysis/audio/M1_006_010/add_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_006_010/add_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.004, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M1", "same_speaker_distance": 20.015673094392977, "nearest_distance": 20.015673094392977, "formant_drift_hz": 107.82287465486183, "f0_drift_pct": 0.07243390226180246, "harmonicity_retention_pct": 102.20993033785291, "envelope_corr": 0.9982202133928585, "flux_corr": 0.6092489767918742}}, "add_rt_reuse": {"label": "RT-REUSE (add)", "audio": "demo_media/timit_analysis/audio/M1_006_010/add_rt_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/M1_006_010/add_rt_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 20.004, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 17.710400310196935, "nearest_distance": 16.962568064046152, "formant_drift_hz": 279.0232923643244, "f0_drift_pct": 0.21252593964189329, "harmonicity_retention_pct": 106.12038241014388, "envelope_corr": 0.9974538171396344, "flux_corr": 0.4811374658713253}}}}, {"id": "M3_001_005", "speaker": "M3", "gender": "Male", "block": "001_005", "transcript": "This was easy for us.\nJane may earn more money by working hard.\nShe is thinner than I am.\nBright sunshine shimmers on the ocean.\nNothing is as offensive as innocence.", "media": {"clean": {"label": "Clean Lab", "audio": "demo_media/timit_analysis/audio/M3_001_005/clean.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_001_005/clean_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.779, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M3", "same_speaker_distance": 0.0, "nearest_distance": 0.0, "formant_drift_hz": 0.0, "f0_drift_pct": 0.0, "harmonicity_retention_pct": 100.0, "envelope_corr": 0.9999999999999998, "flux_corr": 1.0}}, "add_noisy": {"label": "Noisy (add)", "audio": "demo_media/timit_analysis/audio/M3_001_005/add_noisy.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_001_005/add_noisy_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.779, "metrics": {"speaker_abx_triplets": 0, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 34.512443481598574, "nearest_distance": 29.56292166004594, "formant_drift_hz": 646.6052570301359, "f0_drift_pct": 201.59489821024462, "harmonicity_retention_pct": 96.38835465993643, "envelope_corr": 0.5429197448394228, "flux_corr": 0.5505976100942575}}, "add_meta": {"label": "DENOISER (add)", "audio": "demo_media/timit_analysis/audio/M3_001_005/add_meta.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_001_005/add_meta_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.779, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 20.195586447453067, "nearest_distance": 19.294292141766807, "formant_drift_hz": 165.18461086413348, "f0_drift_pct": 5.812586567770373, "harmonicity_retention_pct": 103.0974964307677, "envelope_corr": 0.9943086864363103, "flux_corr": 0.6088931619425652}}, "add_pase": {"label": "PASE (add)", "audio": "demo_media/timit_analysis/audio/M3_001_005/add_pase.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_001_005/add_pase_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.779, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M3", "same_speaker_distance": 7.066563186655746, "nearest_distance": 7.066563186655746, "formant_drift_hz": 32.899263658002646, "f0_drift_pct": 6.139541198506091, "harmonicity_retention_pct": 98.72813656314759, "envelope_corr": 0.9968963453375472, "flux_corr": 0.728224653222599}}, "add_reuse": {"label": "REUSE (add)", "audio": "demo_media/timit_analysis/audio/M3_001_005/add_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_001_005/add_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.779, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M3", "same_speaker_distance": 19.195141900277783, "nearest_distance": 19.195141900277783, "formant_drift_hz": 39.67316825668676, "f0_drift_pct": 6.403649345945149, "harmonicity_retention_pct": 95.0809406674743, "envelope_corr": 0.9967521899845366, "flux_corr": 0.747703299831669}}, "add_rt_reuse": {"label": "RT-REUSE (add)", "audio": "demo_media/timit_analysis/audio/M3_001_005/add_rt_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_001_005/add_rt_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 18.779, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M3", "same_speaker_distance": 10.717375066196153, "nearest_distance": 10.717375066196153, "formant_drift_hz": 293.203966799987, "f0_drift_pct": 6.365270517844726, "harmonicity_retention_pct": 101.29856800943323, "envelope_corr": 0.9976860775288056, "flux_corr": 0.6324933939511982}}}}, {"id": "M3_006_010", "speaker": "M3", "gender": "Male", "block": "006_010", "transcript": "Why yell or worry over silly items.\nWhere were you while we were away?\nAre your grades higher or lower than Nancy's.\nHe will allow a rare lie.\nWill robin wear a yellow lily.", "media": {"clean": {"label": "Clean Lab", "audio": "demo_media/timit_analysis/audio/M3_006_010/clean.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_006_010/clean_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.592, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M3", "same_speaker_distance": 0.0, "nearest_distance": 0.0, "formant_drift_hz": 0.0, "f0_drift_pct": 0.0, "harmonicity_retention_pct": 100.0, "envelope_corr": 1.0, "flux_corr": 1.0}}, "add_noisy": {"label": "Noisy (add)", "audio": "demo_media/timit_analysis/audio/M3_006_010/add_noisy.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_006_010/add_noisy_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.592, "metrics": {"speaker_abx_triplets": 1, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 30.969050331431404, "nearest_distance": 28.351499920029273, "formant_drift_hz": 592.733046013752, "f0_drift_pct": 39.52104436254306, "harmonicity_retention_pct": 84.42439293946846, "envelope_corr": 0.9168989998586037, "flux_corr": 0.21676457477684347}}, "add_meta": {"label": "DENOISER (add)", "audio": "demo_media/timit_analysis/audio/M3_006_010/add_meta.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_006_010/add_meta_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.592, "metrics": {"speaker_abx_triplets": 2, "speaker_abx_total": 3, "mimic": true, "nearest_clean_speaker": "F1", "same_speaker_distance": 11.303913972064796, "nearest_distance": 9.713002549759508, "formant_drift_hz": 173.62435541252253, "f0_drift_pct": 4.827403302378303, "harmonicity_retention_pct": 89.34509428795334, "envelope_corr": 0.9740825881062161, "flux_corr": 0.1853310834178673}}, "add_pase": {"label": "PASE (add)", "audio": "demo_media/timit_analysis/audio/M3_006_010/add_pase.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_006_010/add_pase_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.592, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M3", "same_speaker_distance": 7.332400600677269, "nearest_distance": 7.332400600677269, "formant_drift_hz": 52.80128715832158, "f0_drift_pct": 1.5252542940484746, "harmonicity_retention_pct": 106.47986287810906, "envelope_corr": 0.996944172788583, "flux_corr": 0.6025233166286393}}, "add_reuse": {"label": "REUSE (add)", "audio": "demo_media/timit_analysis/audio/M3_006_010/add_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_006_010/add_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.592, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M3", "same_speaker_distance": 10.642400724086274, "nearest_distance": 10.642400724086274, "formant_drift_hz": 61.300547768163824, "f0_drift_pct": 1.6146325627107467, "harmonicity_retention_pct": 102.49884018006374, "envelope_corr": 0.9988914649059913, "flux_corr": 0.5309452137547912}}, "add_rt_reuse": {"label": "RT-REUSE (add)", "audio": "demo_media/timit_analysis/audio/M3_006_010/add_rt_reuse.m4a", "spectrum": "demo_media/timit_analysis/audio/M3_006_010/add_rt_reuse_spectrum.jpg?v=manuscript-sync-v5-rtreuse", "duration": 19.592, "metrics": {"speaker_abx_triplets": 3, "speaker_abx_total": 3, "mimic": false, "nearest_clean_speaker": "M3", "same_speaker_distance": 12.36149894137016, "nearest_distance": 12.36149894137016, "formant_drift_hz": 147.55272702106686, "f0_drift_pct": 0.7112001913517113, "harmonicity_retention_pct": 100.82548064009103, "envelope_corr": 0.9933704376222249, "flux_corr": 0.4750392110879973}}}}]};
+
+    function formatStat(value, digits = 1, suffix = "") {
+      if (value === null || value === undefined || !Number.isFinite(Number(value))) return "n/a";
+      return `${Number(value).toFixed(digits)}${suffix}`;
+    }
+
+    function spectrumHtml(sampleId, conditionId, src) {
+      return `
+          <div class="spectrum-figure">
+            <div class="spectrum-ylabel">Hz</div>
+            <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+            <div class="spectrum-main">
+              <div class="spectrum-scroll" data-spectrum-scroll="${sampleId}" data-condition="${conditionId}">
+                <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" src="${src}">
+                <span class="spectrum-playhead" aria-hidden="true"></span>
+                <div class="spectrum-timeaxis" aria-hidden="true"></div>
+              </div>
+              <div class="spectrum-xlabel">Time (s)</div>
+            </div>
+          </div>`;
+    }
+
+    function activeSample() {
+      const selected = document.querySelector("#sample-select").value;
+      return manifest.samples.find((sample) => sample.id === selected) || manifest.samples[0];
+    }
+
+    function setSample() {
+      const sample = activeSample();
+      document.querySelector("#sample-transcript").textContent = sample.transcript || "Transcript unavailable.";
+      for (const condition of manifest.conditions) {
+        const media = sample.media[condition.id];
+        const audio = document.querySelector(`[data-audio="${condition.id}"]`);
+        audio.pause();
+        audio.src = media.audio;
+        audio.dataset.item = sample.id;
+        audio.dataset.condition = condition.id;
+        const slot = document.querySelector(`[data-spectrum-slot="${condition.id}"]`);
+        slot.innerHTML = spectrumHtml(sample.id, condition.id, media.spectrum);
+        const metrics = media.metrics || {};
+        document.querySelector(`[data-stat="${condition.id}:nearest"]`).textContent = metrics.nearest_clean_speaker || "n/a";
+        document.querySelector(`[data-stat="${condition.id}:formant"]`).textContent = formatStat(metrics.formant_drift_hz, 0);
+        document.querySelector(`[data-stat="${condition.id}:f0"]`).textContent = formatStat(metrics.f0_drift_pct, 1, "%");
+        document.querySelector(`[data-stat="${condition.id}:env"]`).textContent = formatStat(metrics.envelope_corr, 2);
+      }
+    }
+
+    document.querySelector("#sample-select").addEventListener("change", () => {
+      setSample();
+    });
+
+
+    function chooseTimeStep(duration, width) {
+      const targetSpacingPx = 60;
+      const idealStep = (duration * targetSpacingPx) / width;
+      const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
+      for (const step of steps) {
+        if (step >= idealStep) return step;
+      }
+      return steps[steps.length - 1];
+    }
+
+    function formatTimeTick(value) {
+      const rounded = Math.round(value * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+
+    function renderTimeAxis(scroll, duration) {
+      if (!scroll || !Number.isFinite(duration) || duration <= 0) return;
+      const axis = scroll.querySelector(".spectrum-timeaxis");
+      const image = scroll.querySelector(".spectrum");
+      if (!axis || !image) return;
+      const width = image.clientWidth || image.getBoundingClientRect().width || image.naturalWidth;
+      if (!width) return;
+      axis.style.width = `${width}px`;
+      const step = chooseTimeStep(duration, width);
+      const ticks = [];
+      for (let index = 0; index * step <= duration + 1e-6; index += 1) {
+        const time = index * step;
+        const x = (time / duration) * width;
+        const align = index === 0 ? " t-tick--first" : "";
+        ticks.push(`<span class="t-tick${align}" style="left:${x}px">${formatTimeTick(time)}</span>`);
+      }
+      axis.innerHTML = ticks.join("");
+    }
+
+    function scrollForMedia(media) {
+      return document.querySelector(
+        `[data-spectrum-scroll="${media.dataset.item}"][data-condition="${media.dataset.condition}"]`
+      );
+    }
+
+    function updateSpectrumPosition(media, centerView = false) {
+      const scroll = scrollForMedia(media);
+      if (!scroll || !Number.isFinite(media.duration) || media.duration <= 0) return;
+      const image = scroll.querySelector(".spectrum");
+      const playhead = scroll.querySelector(".spectrum-playhead");
+      if (!image || !playhead) return;
+      const imageWidth = image.getBoundingClientRect().width || image.naturalWidth;
+      if (!imageWidth) return;
+      const progress = Math.min(Math.max(media.currentTime / media.duration, 0), 1);
+      const x = progress * imageWidth;
+      playhead.style.left = `${x}px`;
+      if (centerView || !media.paused) {
+        const maxScroll = Math.max(scroll.scrollWidth - scroll.clientWidth, 0);
+        scroll.scrollLeft = Math.min(Math.max(x - scroll.clientWidth * 0.5, 0), maxScroll);
+      }
+    }
+
+    function animateSpectrum(media) {
+      if (media.paused || media.ended) {
+        updateSpectrumPosition(media);
+        return;
+      }
+      updateSpectrumPosition(media);
+      window.requestAnimationFrame(() => animateSpectrum(media));
+    }
+
+    document.querySelectorAll("audio").forEach((media) => {
+      media.addEventListener("play", () => {
+        document.querySelectorAll("audio").forEach((other) => {
+          if (other !== media) other.pause();
+        });
+        updateSpectrumPosition(media, true);
+        window.requestAnimationFrame(() => animateSpectrum(media));
+      });
+      media.addEventListener("loadedmetadata", () => {
+        renderTimeAxis(scrollForMedia(media), media.duration);
+        updateSpectrumPosition(media);
+      });
+      media.addEventListener("timeupdate", () => updateSpectrumPosition(media));
+      media.addEventListener("seeked", () => updateSpectrumPosition(media, true));
+      media.addEventListener("pause", () => updateSpectrumPosition(media));
+    });
+    
+    setSample();
+  </script>
+
+  <footer class="site-footer" style="max-width:1640px;margin:24px auto 0;padding:16px 4px 8px;color:#68717a;font-size:13px;border-top:1px solid #d8ded8;">
+    <p style="margin:0 0 6px;"><strong style="color:#182026;">Manuscript in preparation</strong> for the <em>Journal of the Acoustical Society of America</em> (JASA).</p>
+    <p style="margin:0;">Source and updates: <a href="https://github.com/ag027592/rtmri-speech-enhancement" style="color:#0d7774;">github.com/ag027592/rtmri-speech-enhancement</a>
+    · Demo media are illustrative excerpts from public USC rtMRI corpora and remain subject to their original licenses.</p>
+  </footer>
+
+</body>
+</html>

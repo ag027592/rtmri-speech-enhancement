@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this demo or the accompanying study, please cite it as below."
+title: "Evaluating the Efficacy of Modern Speech Enhancement on Real-Time MRI Speech: A Multi-Task Benchmark and Open Resource"
+type: software
+authors:
+  - family-names: Chou
+    given-names: Huang-Cheng
+  - family-names: Foley
+    given-names: Sean
+  - family-names: Hsu
+    given-names: Haley
+  - family-names: Huang
+    given-names: Kevin
+  - family-names: Chen
+    given-names: Szu-Jui
+  - family-names: Chao
+    given-names: Rong
+  - family-names: Goldstein
+    given-names: Louis
+  - family-names: Iskarous
+    given-names: Khalil
+  - family-names: Byrd
+    given-names: Dani
+  - family-names: Tsao
+    given-names: Yu
+  - family-names: Kadiri
+    given-names: Sudarsana Reddy
+  - family-names: Hansen
+    given-names: John H. L.
+  - family-names: Narayanan
+    given-names: Shrikanth S.
+repository-code: "https://github.com/ag027592/rtmri-speech-enhancement"
+url: "https://huangchengchou.com/rtmri-speech-enhancement/"
+license: MIT
+keywords:
+  - real-time MRI
+  - speech enhancement
+  - speech production
+  - rtMRI
+  - speech evaluation
+  - open resource
+abstract: >-
+  Interactive demo accompanying a multi-task benchmark of modern speech
+  enhancement systems (DENOISER, PASE, REUSE, RT-REUSE) on real-time MRI
+  speech audio. Manuscript in preparation for the Journal of the Acoustical
+  Society of America (JASA).

@@ -1,0 +1,1449 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive demo for evaluating speech enhancement on real-time MRI speech audio across DENOISER, PASE, REUSE, and RT-REUSE.">
+  <title>Post-DSP Audio Demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f8f5;
+      --panel: #ffffff;
+      --ink: #182026;
+      --muted: #68717a;
+      --line: #d8ded8;
+      --line-strong: #b9c3bf;
+      --teal: #0d7774;
+      --wine: #8c2f4a;
+      --gold: #b87a1d;
+      --blue: #275c9f;
+      --video: #0c1117;
+      --shadow: 0 16px 45px rgba(24, 32, 38, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .shell {
+      min-height: 100vh;
+      padding: 28px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin: 0 auto 18px;
+      max-width: 1640px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .summary {
+      min-width: 170px;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--wine);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .summary strong {
+      display: block;
+      color: var(--ink);
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 1640px;
+      margin: 0 auto 18px;
+    }
+
+    .site-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 750;
+      text-decoration: none;
+    }
+
+    .site-nav a[aria-current="page"] {
+      border-color: var(--teal);
+      background: #eaf4f2;
+      color: #075f5d;
+    }
+
+    .table-wrap {
+      max-width: 1640px;
+      margin: 0 auto;
+      overflow-x: auto;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      min-width: 1180px;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+
+    th,
+    td {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 14px;
+      vertical-align: top;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: 0;
+    }
+
+    tr:last-child th,
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #eef3ef;
+      color: var(--ink);
+      font-size: 14px;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    thead th:first-child,
+    tbody th {
+      width: 148px;
+    }
+
+    tbody th {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #fbfcfa;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      text-align: left;
+      letter-spacing: 0;
+    }
+
+    tbody tr:nth-child(3) th {
+      border-left: 5px solid var(--teal);
+    }
+
+    tbody tr:nth-child(4) th {
+      border-left: 5px solid var(--gold);
+    }
+
+    tbody tr:nth-child(5) th {
+      border-left: 5px solid var(--blue);
+    }
+
+    .subject-control {
+      display: grid;
+      gap: 9px;
+      min-height: 84px;
+      align-content: start;
+    }
+
+    select {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .subject-meta {
+      min-height: 34px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .subject-meta strong {
+      color: var(--ink);
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 260px;
+      border-radius: 6px;
+      background: var(--video);
+      object-fit: contain;
+    }
+
+    .file-name {
+      display: none;
+    }
+
+    .spectrum-figure {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      margin-top: 9px;
+    }
+
+    .spectrum-ylabel {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-right: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      flex: 0 0 auto;
+    }
+
+    .spectrum-yticks {
+      position: relative;
+      width: 34px;
+      height: 150px;
+      flex: 0 0 auto;
+    }
+
+    .spectrum-yticks span {
+      position: absolute;
+      right: 4px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .spectrum-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .spectrum-scroll {
+      position: relative;
+      width: 100%;
+      height: 184px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border: 1px solid #202832;
+      border-radius: 6px;
+      background: #080d12;
+      scrollbar-color: #7a8490 #10161d;
+      scrollbar-width: thin;
+    }
+
+    .spectrum {
+      display: block;
+      width: 2200px;
+      max-width: none;
+      height: 150px;
+      border: 0;
+      border-radius: 0;
+      background: #080d12;
+      object-fit: fill;
+    }
+
+    .spectrum-playhead {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: 150px;
+      background: #f7f8f5;
+      box-shadow: 0 0 0 1px rgba(8, 13, 18, 0.55), 0 0 8px rgba(247, 248, 245, 0.95);
+      pointer-events: none;
+      transform: translateX(0);
+      z-index: 2;
+    }
+
+    .spectrum-timeaxis {
+      position: absolute;
+      top: 150px;
+      left: 0;
+      height: 18px;
+    }
+
+    .spectrum-timeaxis .t-tick {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      padding-top: 3px;
+      border-top: 1px solid #5a646f;
+      color: #d3dae2;
+      font-size: 10px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .spectrum-timeaxis .t-tick--first {
+      transform: none;
+      margin-left: 1px;
+    }
+
+    .spectrum-xlabel {
+      padding-top: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .transcript {
+      max-height: 116px;
+      margin: 9px 0 0;
+      overflow: auto;
+      border-left: 3px solid var(--teal);
+      padding: 7px 9px;
+      background: #f4f7f4;
+      color: #273139;
+      font-size: 12px;
+      line-height: 1.42;
+      white-space: pre-line;
+    }
+
+    .subject-transcript {
+      max-height: 180px;
+      margin-top: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    body {
+      font-size: 13pt;
+      line-height: 1.36;
+    }
+
+    select,
+    th,
+    td,
+      .summary,
+      .subject-meta,
+      .site-nav a {
+      font-size: 11.5pt;
+      line-height: 1.34;
+    }
+
+    .transcript {
+      font-size: 11.5pt;
+      line-height: 1.36;
+    }
+
+    h1 {
+      font-size: clamp(22pt, 3.2vw, 34pt);
+    }
+
+    .eyebrow {
+      font-size: 10pt;
+    }
+
+    .summary strong {
+      font-size: 16pt;
+    }
+
+    .site-nav a {
+      min-height: 40px;
+      padding: 8px 12px;
+    }
+
+    table {
+      min-width: 0;
+    }
+
+    thead th:first-child,
+    tbody th {
+      width: clamp(128px, 10vw, 168px);
+    }
+
+    th,
+    td {
+      padding: 12px;
+    }
+
+    thead th {
+      font-size: 10.5pt;
+      line-height: 1.28;
+    }
+
+    thead th:first-child,
+    tbody th {
+      font-size: 11pt;
+      line-height: 1.28;
+      font-weight: 850;
+    }
+
+    select {
+      min-height: 42px;
+      min-width: 0;
+      padding: 8px 10px;
+    }
+
+    .subject-meta {
+      min-height: 48px;
+    }
+
+    .transcript {
+      max-height: 190px;
+      padding: 9px 10px;
+    }
+
+    .subject-transcript {
+      max-height: 170px;
+      font-size: 11.5pt;
+      line-height: 1.32;
+    }
+
+    .spectrum-ylabel,
+    .spectrum-yticks span,
+    .spectrum-timeaxis .t-tick,
+    .spectrum-xlabel {
+      font-size: 8.5pt;
+    }
+
+    .spectrum-yticks {
+      width: 42px;
+    }
+
+    @media (max-width: 760px) {
+      .shell {
+        padding: 18px;
+      }
+
+      header {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .summary {
+        text-align: left;
+      }
+
+      h1 {
+        font-size: 24pt;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">MRI speech enhancement</p>
+        <h1>Post-DSP Audio Demo</h1>
+      </div>
+      <div class="summary">
+        <strong>40</strong>
+        MP4 clips · 8 samples
+      </div>
+    </header>
+
+    <nav class="site-nav" aria-label="Demo pages">
+      <a href="index.html">Overview</a>
+      <a href="dsp-comparison.html" aria-current="page">Post-DSP Audio</a>
+      <a href="raw-rtmri.html">Raw Audio</a>
+      <a href="timit-analysis.html">TIMIT Acoustic Analysis</a>
+    </nav>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+        <tr>
+          <th scope="col">Condition</th>
+          <th scope="col">USC Long-form Single-Speaker (LSS)</th>
+          <th scope="col">USC 75-Speaker (75-Spk)</th>
+          <th scope="col">USC-TIMIT (TIMIT)</th>
+          <th scope="col">USC-EMO-MRI (EMO-MRI)</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+          <th scope="row">Corpus sex label / Subject ID</th>
+
+          <td>
+            <div class="subject-control">
+              <label class="sr-only" for="select-Long_Single-Speaker_Dataset">USC Long-form Single-Speaker (LSS) sample</label>
+              <select id="select-Long_Single-Speaker_Dataset" data-select="Long_Single-Speaker_Dataset">
+                <option value="speaker_s1_sample1">Male / S1 · Sample 1</option>
+              </select>
+              <div class="subject-meta" data-meta="Long_Single-Speaker_Dataset"></div>
+              <p class="transcript subject-transcript" data-transcript="Long_Single-Speaker_Dataset"></p>
+            </div>
+          </td>
+          <td>
+            <div class="subject-control">
+              <label class="sr-only" for="select-75-Speaker_Speech_MRI_Database">USC 75-Speaker (75-Spk) sample</label>
+              <select id="select-75-Speaker_Speech_MRI_Database" data-select="75-Speaker_Speech_MRI_Database">
+                <option value="sub002_rainbow_r2">F / sub002 · rainbow r2</option>
+                <option value="sub044_rainbow_r2">F / sub044 · rainbow r2</option>
+                <option value="sub046_rainbow_r1">M / sub046 · rainbow r1</option>
+              </select>
+              <div class="subject-meta" data-meta="75-Speaker_Speech_MRI_Database"></div>
+              <p class="transcript subject-transcript" data-transcript="75-Speaker_Speech_MRI_Database"></p>
+            </div>
+          </td>
+          <td>
+            <div class="subject-control">
+              <label class="sr-only" for="select-TIMIT">USC-TIMIT (TIMIT) sample</label>
+              <select id="select-TIMIT" data-select="TIMIT">
+                <option value="F5_001_005">Female / F5 · 001-005</option>
+                <option value="M1_001_005">Male / M1 · 001-005</option>
+              </select>
+              <div class="subject-meta" data-meta="TIMIT"></div>
+              <p class="transcript subject-transcript" data-transcript="TIMIT"></p>
+            </div>
+          </td>
+          <td>
+            <div class="subject-control">
+              <label class="sr-only" for="select-EMO-MRI">USC-EMO-MRI (EMO-MRI) sample</label>
+              <select id="select-EMO-MRI" data-select="EMO-MRI">
+                <option value="f2_lac09232012">Female / f2 · lac09232012_14_41_37</option>
+                <option value="m2_lac11112012">Male / m2 · lac11112012_13_00_18</option>
+              </select>
+              <div class="subject-meta" data-meta="EMO-MRI"></div>
+              <p class="transcript subject-transcript" data-transcript="EMO-MRI"></p>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <th scope="row">Post-DSP</th>
+
+          <td>
+            <video controls preload="none" playsinline data-video="Long_Single-Speaker_Dataset" data-method="DSP_Out"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="Long_Single-Speaker_Dataset" data-method="DSP_Out">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="Long_Single-Speaker_Dataset" data-method="DSP_Out">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="Long_Single-Speaker_Dataset" data-method="DSP_Out"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="Long_Single-Speaker_Dataset" data-method="DSP_Out"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="75-Speaker_Speech_MRI_Database" data-method="DSP_Out"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="75-Speaker_Speech_MRI_Database" data-method="DSP_Out">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="75-Speaker_Speech_MRI_Database" data-method="DSP_Out">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="75-Speaker_Speech_MRI_Database" data-method="DSP_Out"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="75-Speaker_Speech_MRI_Database" data-method="DSP_Out"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="TIMIT" data-method="DSP_Out"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="TIMIT" data-method="DSP_Out">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="TIMIT" data-method="DSP_Out">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="TIMIT" data-method="DSP_Out"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="TIMIT" data-method="DSP_Out"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="EMO-MRI" data-method="DSP_Out"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="EMO-MRI" data-method="DSP_Out">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="EMO-MRI" data-method="DSP_Out">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="EMO-MRI" data-method="DSP_Out"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="EMO-MRI" data-method="DSP_Out"></div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">DENOISER</th>
+
+          <td>
+            <video controls preload="none" playsinline data-video="Long_Single-Speaker_Dataset" data-method="META"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="Long_Single-Speaker_Dataset" data-method="META">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="Long_Single-Speaker_Dataset" data-method="META">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="Long_Single-Speaker_Dataset" data-method="META"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="Long_Single-Speaker_Dataset" data-method="META"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="75-Speaker_Speech_MRI_Database" data-method="META"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="75-Speaker_Speech_MRI_Database" data-method="META">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="75-Speaker_Speech_MRI_Database" data-method="META">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="75-Speaker_Speech_MRI_Database" data-method="META"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="75-Speaker_Speech_MRI_Database" data-method="META"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="TIMIT" data-method="META"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="TIMIT" data-method="META">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="TIMIT" data-method="META">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="TIMIT" data-method="META"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="TIMIT" data-method="META"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="EMO-MRI" data-method="META"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="EMO-MRI" data-method="META">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="EMO-MRI" data-method="META">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="EMO-MRI" data-method="META"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="EMO-MRI" data-method="META"></div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">PASE</th>
+
+          <td>
+            <video controls preload="none" playsinline data-video="Long_Single-Speaker_Dataset" data-method="PASE"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="Long_Single-Speaker_Dataset" data-method="PASE">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="Long_Single-Speaker_Dataset" data-method="PASE">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="Long_Single-Speaker_Dataset" data-method="PASE"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="Long_Single-Speaker_Dataset" data-method="PASE"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="75-Speaker_Speech_MRI_Database" data-method="PASE"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="75-Speaker_Speech_MRI_Database" data-method="PASE">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="75-Speaker_Speech_MRI_Database" data-method="PASE">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="75-Speaker_Speech_MRI_Database" data-method="PASE"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="75-Speaker_Speech_MRI_Database" data-method="PASE"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="TIMIT" data-method="PASE"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="TIMIT" data-method="PASE">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="TIMIT" data-method="PASE">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="TIMIT" data-method="PASE"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="TIMIT" data-method="PASE"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="EMO-MRI" data-method="PASE"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="EMO-MRI" data-method="PASE">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="EMO-MRI" data-method="PASE">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="EMO-MRI" data-method="PASE"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="EMO-MRI" data-method="PASE"></div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">REUSE</th>
+
+          <td>
+            <video controls preload="none" playsinline data-video="Long_Single-Speaker_Dataset" data-method="NVIDIA"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="Long_Single-Speaker_Dataset" data-method="NVIDIA">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="Long_Single-Speaker_Dataset" data-method="NVIDIA">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="Long_Single-Speaker_Dataset" data-method="NVIDIA"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="Long_Single-Speaker_Dataset" data-method="NVIDIA"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="75-Speaker_Speech_MRI_Database" data-method="NVIDIA"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="75-Speaker_Speech_MRI_Database" data-method="NVIDIA">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="75-Speaker_Speech_MRI_Database" data-method="NVIDIA">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="75-Speaker_Speech_MRI_Database" data-method="NVIDIA"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="75-Speaker_Speech_MRI_Database" data-method="NVIDIA"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="TIMIT" data-method="NVIDIA"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="TIMIT" data-method="NVIDIA">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="TIMIT" data-method="NVIDIA">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="TIMIT" data-method="NVIDIA"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="TIMIT" data-method="NVIDIA"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="EMO-MRI" data-method="NVIDIA"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="EMO-MRI" data-method="NVIDIA">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="EMO-MRI" data-method="NVIDIA">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="EMO-MRI" data-method="NVIDIA"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="EMO-MRI" data-method="NVIDIA"></div>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">RT-REUSE</th>
+
+          <td>
+            <video controls preload="none" playsinline data-video="Long_Single-Speaker_Dataset" data-method="RT_REUSE"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="Long_Single-Speaker_Dataset" data-method="RT_REUSE">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="Long_Single-Speaker_Dataset" data-method="RT_REUSE">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="Long_Single-Speaker_Dataset" data-method="RT_REUSE"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="Long_Single-Speaker_Dataset" data-method="RT_REUSE"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="75-Speaker_Speech_MRI_Database" data-method="RT_REUSE"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="75-Speaker_Speech_MRI_Database" data-method="RT_REUSE">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="75-Speaker_Speech_MRI_Database" data-method="RT_REUSE">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="75-Speaker_Speech_MRI_Database" data-method="RT_REUSE"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="75-Speaker_Speech_MRI_Database" data-method="RT_REUSE"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="TIMIT" data-method="RT_REUSE"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="TIMIT" data-method="RT_REUSE">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="TIMIT" data-method="RT_REUSE">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="TIMIT" data-method="RT_REUSE"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="TIMIT" data-method="RT_REUSE"></div>
+          </td>
+
+          <td>
+            <video controls preload="none" playsinline data-video="EMO-MRI" data-method="RT_REUSE"></video>
+            <div class="spectrum-figure">
+              <div class="spectrum-ylabel">Hz</div>
+              <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+              <div class="spectrum-main">
+                <div class="spectrum-scroll" data-spectrum-scroll="EMO-MRI" data-method="RT_REUSE">
+                  <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" data-spectrum="EMO-MRI" data-method="RT_REUSE">
+                  <span class="spectrum-playhead" aria-hidden="true"></span>
+                  <div class="spectrum-timeaxis" aria-hidden="true" data-timeaxis="EMO-MRI" data-method="RT_REUSE"></div>
+                </div>
+                <div class="spectrum-xlabel">Time (s)</div>
+              </div>
+            </div>
+            <div class="file-name" data-file="EMO-MRI" data-method="RT_REUSE"></div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const manifest = {
+  "methods": [
+    "DSP_Out",
+    "META",
+    "PASE",
+    "NVIDIA",
+    "RT_REUSE"
+  ],
+  "datasets": {
+    "Long_Single-Speaker_Dataset": {
+      "title": "USC Long-form Single-Speaker (LSS)",
+      "samples": [
+        {
+          "id": "speaker_s1_sample1",
+          "subject": "S1",
+          "gender": "Male",
+          "utterance": "Sample 1",
+          "label": "Male / S1",
+          "transcript": "This was easy for us.\nJane may earn more money by working hard.\nShe is thinner than I am.\nBright sunshine shimmers on the ocean.\nNothing is as offensive as innocence.\nWhy yell or worry over silly items.\nWhere were you while we were away?\nAre your grades higher or lower than Nancy's.\nHe will allow a rare lie.\nWill robin wear a yellow lily.",
+          "poster": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/poster.jpg",
+          "media": {
+            "DSP_Out": {
+              "video": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/DSP_Out.mp4",
+              "spectrum": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/DSP_Out_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.623
+            },
+            "META": {
+              "video": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/META.mp4",
+              "spectrum": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/META_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.623
+            },
+            "PASE": {
+              "video": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/PASE.mp4",
+              "spectrum": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/PASE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.623
+            },
+            "NVIDIA": {
+              "video": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/NVIDIA.mp4",
+              "spectrum": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.623
+            },
+            "RT_REUSE": {
+              "video": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/RT_REUSE.mp4",
+              "spectrum": "demo_media/Long_Single-Speaker_Dataset/speaker_s1_sample1/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.623
+            }
+          }
+        }
+      ]
+    },
+    "75-Speaker_Speech_MRI_Database": {
+      "title": "USC 75-Speaker (75-Spk)",
+      "samples": [
+        {
+          "id": "sub002_rainbow_r2",
+          "subject": "sub002",
+          "gender": "F",
+          "utterance": "rainbow r2",
+          "label": "F / sub002",
+          "transcript": "When the sunlight strikes raindrops in the air, they act as a prism and form a rainbow.\nThe rainbow is a division of white light into many beautiful colors.\nThese take the shape of a long round arch, with its path high above, and its two ends apparently beyond the horizon.\nThere is, according to legend, a boiling pot of gold at one end.\nPeople look, but no one ever finds it.\nWhen a man looks for something beyond his reach, his friends say he is looking for the pot of gold at the end of the rainbow.",
+          "poster": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/poster.jpg",
+          "media": {
+            "DSP_Out": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/DSP_Out.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/DSP_Out_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.76
+            },
+            "META": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/META.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/META_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.76
+            },
+            "PASE": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/PASE.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/PASE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.76
+            },
+            "NVIDIA": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/NVIDIA.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.76
+            },
+            "RT_REUSE": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/RT_REUSE.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub002_rainbow_r2/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 35.76
+            }
+          }
+        },
+        {
+          "id": "sub044_rainbow_r2",
+          "subject": "sub044",
+          "gender": "F",
+          "utterance": "rainbow r2",
+          "label": "F / sub044",
+          "transcript": "When the sunlight strikes raindrops in the air, they act as a prism and form a rainbow.\nThe rainbow is a division of white light into many beautiful colors.\nThese take the shape of a long round arch, with its path high above, and its two ends apparently beyond the horizon.\nThere is, according to legend, a boiling pot of gold at one end.\nPeople look, but no one ever finds it.\nWhen a man looks for something beyond his reach, his friends say he is looking for the pot of gold at the end of the rainbow.",
+          "poster": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/poster.jpg",
+          "media": {
+            "DSP_Out": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/DSP_Out.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/DSP_Out_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.479
+            },
+            "META": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/META.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/META_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.479
+            },
+            "PASE": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/PASE.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/PASE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.479
+            },
+            "NVIDIA": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/NVIDIA.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.479
+            },
+            "RT_REUSE": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/RT_REUSE.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub044_rainbow_r2/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.479
+            }
+          }
+        },
+        {
+          "id": "sub046_rainbow_r1",
+          "subject": "sub046",
+          "gender": "M",
+          "utterance": "rainbow r1",
+          "label": "M / sub046",
+          "transcript": "When the sunlight strikes raindrops in the air, they act as a prism and form a rainbow.\nThe rainbow is a division of white light into many beautiful colors.\nThese take the shape of a long round arch, with its path high above, and its two ends apparently beyond the horizon.\nThere is, according to legend, a boiling pot of gold at one end.\nPeople look, but no one ever finds it.\nWhen a man looks for something beyond his reach, his friends say he is looking for the pot of gold at the end of the rainbow.",
+          "poster": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/poster.jpg",
+          "media": {
+            "DSP_Out": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/DSP_Out.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/DSP_Out_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 37.201
+            },
+            "META": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/META.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/META_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 37.201
+            },
+            "PASE": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/PASE.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/PASE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 37.201
+            },
+            "NVIDIA": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/NVIDIA.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 37.201
+            },
+            "RT_REUSE": {
+              "video": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/RT_REUSE.mp4",
+              "spectrum": "demo_media/75-Speaker_Speech_MRI_Database/sub046_rainbow_r1/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 37.201
+            }
+          }
+        }
+      ]
+    },
+    "TIMIT": {
+      "title": "USC-TIMIT (TIMIT)",
+      "samples": [
+        {
+          "id": "F5_001_005",
+          "subject": "F5",
+          "gender": "Female",
+          "utterance": "001-005",
+          "label": "Female / F5",
+          "transcript": "This was easy for us.\nJane may earn more money by working hard.\nShe is thinner than I am.\nBright sunshine shimmers on the ocean.\nNothing is as offensive as innocence.",
+          "poster": "demo_media/TIMIT/F5_001_005/poster.jpg",
+          "media": {
+            "DSP_Out": {
+              "video": "demo_media/TIMIT/F5_001_005/DSP_Out.mp4",
+              "spectrum": "demo_media/TIMIT/F5_001_005/DSP_Out_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 17.903
+            },
+            "META": {
+              "video": "demo_media/TIMIT/F5_001_005/META.mp4",
+              "spectrum": "demo_media/TIMIT/F5_001_005/META_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 17.903
+            },
+            "PASE": {
+              "video": "demo_media/TIMIT/F5_001_005/PASE.mp4",
+              "spectrum": "demo_media/TIMIT/F5_001_005/PASE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 17.903
+            },
+            "NVIDIA": {
+              "video": "demo_media/TIMIT/F5_001_005/NVIDIA.mp4",
+              "spectrum": "demo_media/TIMIT/F5_001_005/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 17.903
+            },
+            "RT_REUSE": {
+              "video": "demo_media/TIMIT/F5_001_005/RT_REUSE.mp4",
+              "spectrum": "demo_media/TIMIT/F5_001_005/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 17.903
+            }
+          }
+        },
+        {
+          "id": "M1_001_005",
+          "subject": "M1",
+          "gender": "Male",
+          "utterance": "001-005",
+          "label": "Male / M1",
+          "transcript": "This was easy for us.\nJane may earn more money by working hard.\nShe is thinner than I am.\nBright sunshine shimmers on the ocean.\nNothing is as offensive as innocence.",
+          "poster": "demo_media/TIMIT/M1_001_005/poster.jpg",
+          "media": {
+            "DSP_Out": {
+              "video": "demo_media/TIMIT/M1_001_005/DSP_Out.mp4",
+              "spectrum": "demo_media/TIMIT/M1_001_005/DSP_Out_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 21.613
+            },
+            "META": {
+              "video": "demo_media/TIMIT/M1_001_005/META.mp4",
+              "spectrum": "demo_media/TIMIT/M1_001_005/META_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 21.613
+            },
+            "PASE": {
+              "video": "demo_media/TIMIT/M1_001_005/PASE.mp4",
+              "spectrum": "demo_media/TIMIT/M1_001_005/PASE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 21.613
+            },
+            "NVIDIA": {
+              "video": "demo_media/TIMIT/M1_001_005/NVIDIA.mp4",
+              "spectrum": "demo_media/TIMIT/M1_001_005/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 21.613
+            },
+            "RT_REUSE": {
+              "video": "demo_media/TIMIT/M1_001_005/RT_REUSE.mp4",
+              "spectrum": "demo_media/TIMIT/M1_001_005/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 21.613
+            }
+          }
+        }
+      ]
+    },
+    "EMO-MRI": {
+      "title": "USC-EMO-MRI (EMO-MRI)",
+      "samples": [
+        {
+          "id": "f2_lac09232012",
+          "subject": "f2",
+          "gender": "Female",
+          "utterance": "lac09232012_14_41_37",
+          "label": "Female / f2",
+          "transcript": "You wished to know all about my grandfather.\nWell he is nearly ninety three years old.\nHe dresses himself in an ancient black frock coat usually minus several buttons.\nYet he still thinks as swiftly as ever.\nA long flowing beard clings to his chin giving those who observe him a pronounced feeling of the utmost respect.\nWhen he speaks his voice is just a bit cracked and quivers a trifle.\nTwice each day he plays skillfully and with zest upon our small organ.\nExcept in the winter when the ooze or snow or ice prevents he slowly takes a short walk in the open air each day.\nWe have often urged him to walk more and smoke less but he always answers banana oil.\nGrandfather likes to be modern in his language.",
+          "poster": "demo_media/EMO-MRI/f2_lac09232012/poster.jpg",
+          "media": {
+            "DSP_Out": {
+              "video": "demo_media/EMO-MRI/f2_lac09232012/DSP_Out.mp4",
+              "spectrum": "demo_media/EMO-MRI/f2_lac09232012/DSP_Out_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 62.252
+            },
+            "META": {
+              "video": "demo_media/EMO-MRI/f2_lac09232012/META.mp4",
+              "spectrum": "demo_media/EMO-MRI/f2_lac09232012/META_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 62.252
+            },
+            "PASE": {
+              "video": "demo_media/EMO-MRI/f2_lac09232012/PASE.mp4",
+              "spectrum": "demo_media/EMO-MRI/f2_lac09232012/PASE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 62.252
+            },
+            "NVIDIA": {
+              "video": "demo_media/EMO-MRI/f2_lac09232012/NVIDIA.mp4",
+              "spectrum": "demo_media/EMO-MRI/f2_lac09232012/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 62.252
+            },
+            "RT_REUSE": {
+              "video": "demo_media/EMO-MRI/f2_lac09232012/RT_REUSE.mp4",
+              "spectrum": "demo_media/EMO-MRI/f2_lac09232012/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 62.252
+            }
+          }
+        },
+        {
+          "id": "m2_lac11112012",
+          "subject": "m2",
+          "gender": "Male",
+          "utterance": "lac11112012_13_00_18",
+          "label": "Male / m2",
+          "transcript": "The leopard skunk and peacock are wild animals.\nHickory dickory dock the mouse ran up the clock hickory dickory dock.\nThe queen said the knight is a monster.\nJohn bought five black cats at the store.\nNine one five two six nine five one six two.\nMa ma ma ma ma ma ma ma ma ma.\nCharlie did you think to measure the tree.",
+          "poster": "demo_media/EMO-MRI/m2_lac11112012/poster.jpg",
+          "media": {
+            "DSP_Out": {
+              "video": "demo_media/EMO-MRI/m2_lac11112012/DSP_Out.mp4",
+              "spectrum": "demo_media/EMO-MRI/m2_lac11112012/DSP_Out_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.144
+            },
+            "META": {
+              "video": "demo_media/EMO-MRI/m2_lac11112012/META.mp4",
+              "spectrum": "demo_media/EMO-MRI/m2_lac11112012/META_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.144
+            },
+            "PASE": {
+              "video": "demo_media/EMO-MRI/m2_lac11112012/PASE.mp4",
+              "spectrum": "demo_media/EMO-MRI/m2_lac11112012/PASE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.144
+            },
+            "NVIDIA": {
+              "video": "demo_media/EMO-MRI/m2_lac11112012/NVIDIA.mp4",
+              "spectrum": "demo_media/EMO-MRI/m2_lac11112012/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.144
+            },
+            "RT_REUSE": {
+              "video": "demo_media/EMO-MRI/m2_lac11112012/RT_REUSE.mp4",
+              "spectrum": "demo_media/EMO-MRI/m2_lac11112012/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1",
+              "duration": 40.144
+            }
+          }
+        }
+      ]
+    }
+  }
+};
+
+    function activeSample(datasetId) {
+      const select = document.querySelector(`[data-select="${datasetId}"]`);
+      const samples = manifest.datasets[datasetId].samples;
+      return samples.find((sample) => sample.id === select.value) || samples[0];
+    }
+
+    function setSpectrumImage(image, src) {
+      if (image.dataset.baseSrc === src && image.getAttribute("src")) {
+        return;
+      }
+      image.dataset.baseSrc = src;
+      image.dataset.retryCount = "0";
+      image.setAttribute("src", src);
+      const scroll = image.closest(".spectrum-scroll");
+      if (scroll) {
+        scroll.scrollLeft = 0;
+        const playhead = scroll.querySelector(".spectrum-playhead");
+        if (playhead) {
+          playhead.style.left = "0px";
+        }
+      }
+    }
+
+    function spectrumScrollForVideo(video) {
+      return document.querySelector(
+        `[data-spectrum-scroll="${video.dataset.video}"][data-method="${video.dataset.method}"]`
+      );
+    }
+
+    function chooseTimeStep(duration, width) {
+      const targetSpacingPx = 60;
+      const idealStep = (duration * targetSpacingPx) / width;
+      const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
+      for (const step of steps) {
+        if (step >= idealStep) {
+          return step;
+        }
+      }
+      return steps[steps.length - 1];
+    }
+
+    function formatTimeTick(value) {
+      const rounded = Math.round(value * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+
+    function renderTimeAxis(scroll, duration) {
+      if (!scroll) {
+        return;
+      }
+      const axis = scroll.querySelector(".spectrum-timeaxis");
+      const image = scroll.querySelector(".spectrum");
+      if (!axis || !image) {
+        return;
+      }
+      if (!Number.isFinite(duration) || duration <= 0) {
+        return;
+      }
+      const width = image.clientWidth || image.getBoundingClientRect().width || image.naturalWidth;
+      if (!width) {
+        return;
+      }
+      axis.style.width = `${width}px`;
+      const step = chooseTimeStep(duration, width);
+      const ticks = [];
+      for (let index = 0; index * step <= duration + 1e-6; index += 1) {
+        const time = index * step;
+        const x = (time / duration) * width;
+        const align = index === 0 ? " t-tick--first" : "";
+        ticks.push(`<span class="t-tick${align}" style="left:${x}px">${formatTimeTick(time)}</span>`);
+      }
+      axis.innerHTML = ticks.join("");
+    }
+
+    function buildTimeAxis(video) {
+      renderTimeAxis(spectrumScrollForVideo(video), video.duration);
+    }
+
+    function updateSpectrumPosition(video, centerView = false) {
+      const scroll = spectrumScrollForVideo(video);
+      if (!scroll || !Number.isFinite(video.duration) || video.duration <= 0) {
+        return;
+      }
+      const image = scroll.querySelector(".spectrum");
+      const playhead = scroll.querySelector(".spectrum-playhead");
+      if (!image || !playhead) {
+        return;
+      }
+      const imageWidth = image.getBoundingClientRect().width || image.naturalWidth;
+      if (!imageWidth) {
+        return;
+      }
+      const progress = Math.min(Math.max(video.currentTime / video.duration, 0), 1);
+      const x = progress * imageWidth;
+      playhead.style.left = `${x}px`;
+
+      if (centerView || !video.paused) {
+        const maxScroll = Math.max(scroll.scrollWidth - scroll.clientWidth, 0);
+        const target = Math.min(Math.max(x - scroll.clientWidth * 0.5, 0), maxScroll);
+        scroll.scrollLeft = target;
+      }
+    }
+
+    function animateSpectrum(video) {
+      if (video.paused || video.ended) {
+        updateSpectrumPosition(video);
+        return;
+      }
+      updateSpectrumPosition(video);
+      window.requestAnimationFrame(() => animateSpectrum(video));
+    }
+
+    function setDataset(datasetId) {
+      const sample = activeSample(datasetId);
+      const meta = document.querySelector(`[data-meta="${datasetId}"]`);
+      meta.innerHTML = `<strong>${sample.gender}</strong> / ${sample.subject}<br>${sample.utterance}`;
+
+      document.querySelectorAll(`[data-video="${datasetId}"]`).forEach((video) => {
+        const method = video.dataset.method;
+        const nextSrc = sample.media[method].video;
+        if (video.getAttribute("src") !== nextSrc) {
+          video.pause();
+          video.setAttribute("src", nextSrc);
+          video.setAttribute("poster", sample.poster);
+        }
+      });
+
+      document.querySelectorAll(`[data-spectrum="${datasetId}"]`).forEach((image) => {
+        const method = image.dataset.method;
+        setSpectrumImage(image, sample.media[method].spectrum);
+      });
+
+      document.querySelectorAll(`[data-spectrum-scroll="${datasetId}"]`).forEach((scroll) => {
+        const method = scroll.dataset.method;
+        renderTimeAxis(scroll, sample.media[method].duration);
+      });
+
+      document.querySelectorAll(`[data-transcript="${datasetId}"]`).forEach((node) => {
+        node.textContent = sample.transcript || "Transcript unavailable.";
+      });
+
+      document.querySelectorAll(`[data-file="${datasetId}"]`).forEach((node) => {
+        const method = node.dataset.method;
+        node.textContent = sample.media[method].video.split("/").slice(-3).join("/");
+      });
+    }
+
+    Object.keys(manifest.datasets).forEach((datasetId) => {
+      const select = document.querySelector(`[data-select="${datasetId}"]`);
+      select.addEventListener("change", () => setDataset(datasetId));
+      setDataset(datasetId);
+    });
+
+    document.querySelectorAll("video").forEach((video) => {
+      video.addEventListener("play", () => {
+        document.querySelectorAll("video").forEach((other) => {
+          if (other !== video) {
+            other.pause();
+          }
+        });
+        updateSpectrumPosition(video, true);
+        window.requestAnimationFrame(() => animateSpectrum(video));
+      });
+      video.addEventListener("loadedmetadata", () => {
+        buildTimeAxis(video);
+        updateSpectrumPosition(video);
+      });
+      video.addEventListener("timeupdate", () => updateSpectrumPosition(video));
+      video.addEventListener("seeked", () => updateSpectrumPosition(video, true));
+      video.addEventListener("pause", () => updateSpectrumPosition(video));
+    });
+
+    document.querySelectorAll("img.spectrum").forEach((image) => {
+      image.addEventListener("error", () => {
+        const baseSrc = image.dataset.baseSrc;
+        const retryCount = Number(image.dataset.retryCount || "0");
+        if (!baseSrc || retryCount >= 4) {
+          return;
+        }
+        const nextRetry = retryCount + 1;
+        image.dataset.retryCount = String(nextRetry);
+        const separator = baseSrc.includes("?") ? "&" : "?";
+        window.setTimeout(() => {
+          image.setAttribute("src", `${baseSrc}${separator}retry=${nextRetry}`);
+        }, 500 * nextRetry);
+      });
+    });
+  </script>
+
+  <footer class="site-footer" style="max-width:1640px;margin:24px auto 0;padding:16px 4px 8px;color:#68717a;font-size:13px;border-top:1px solid #d8ded8;">
+    <p style="margin:0 0 6px;"><strong style="color:#182026;">Manuscript in preparation</strong> for the <em>Journal of the Acoustical Society of America</em> (JASA).</p>
+    <p style="margin:0;">Source and updates: <a href="https://github.com/ag027592/rtmri-speech-enhancement" style="color:#0d7774;">github.com/ag027592/rtmri-speech-enhancement</a>
+    · Demo media are illustrative excerpts from public USC rtMRI corpora and remain subject to their original licenses.</p>
+  </footer>
+
+</body>
+</html>

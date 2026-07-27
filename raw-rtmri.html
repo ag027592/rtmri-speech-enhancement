@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive demo for evaluating speech enhancement on real-time MRI speech audio across DENOISER, PASE, REUSE, and RT-REUSE.">
+  <title>Raw Audio Demo</title>
+  <style>
+
+    :root {
+      color-scheme: light;
+      --bg: #f7f8f5;
+      --panel: #ffffff;
+      --ink: #182026;
+      --muted: #68717a;
+      --line: #d8ded8;
+      --line-strong: #b9c3bf;
+      --teal: #0d7774;
+      --wine: #8c2f4a;
+      --gold: #b87a1d;
+      --blue: #275c9f;
+      --video: #0c1117;
+      --shadow: 0 16px 45px rgba(24, 32, 38, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .shell {
+      min-height: 100vh;
+      padding: 28px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      max-width: 1640px;
+      margin: 0 auto 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .summary {
+      min-width: 170px;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--wine);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .summary strong {
+      display: block;
+      color: var(--ink);
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 1640px;
+      margin: 0 auto 18px;
+    }
+
+    .site-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 750;
+      text-decoration: none;
+    }
+
+    .site-nav a[aria-current="page"] {
+      border-color: var(--teal);
+      background: #eaf4f2;
+      color: #075f5d;
+    }
+
+    .panel {
+      max-width: 1640px;
+      margin: 0 auto 18px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .lead {
+      max-width: 980px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 12px;
+    }
+
+    a.card {
+      color: inherit;
+      text-decoration: none;
+      transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    a.card:hover {
+      border-color: var(--teal);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(24, 32, 38, 0.08);
+    }
+
+    .card .tag {
+      display: inline-flex;
+      margin: 8px 0 10px;
+      border-left: 3px solid var(--teal);
+      padding-left: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .paper-title {
+      max-width: 1180px;
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .authors {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 750;
+    }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.7fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .overview-card p {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    video,
+    audio {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+      background: var(--video);
+    }
+
+    video {
+      aspect-ratio: 4 / 3;
+      max-height: 260px;
+      object-fit: contain;
+    }
+
+    audio {
+      min-height: 42px;
+    }
+
+    .spectrum-figure {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      margin-top: 9px;
+    }
+
+    .spectrum-ylabel {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-right: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      flex: 0 0 auto;
+    }
+
+    .spectrum-yticks {
+      position: relative;
+      width: 34px;
+      height: 150px;
+      flex: 0 0 auto;
+    }
+
+    .spectrum-yticks span {
+      position: absolute;
+      right: 4px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .spectrum-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .spectrum-scroll {
+      position: relative;
+      width: 100%;
+      height: 184px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border: 1px solid #202832;
+      border-radius: 6px;
+      background: #080d12;
+      scrollbar-color: #7a8490 #10161d;
+      scrollbar-width: thin;
+    }
+
+    .spectrum {
+      display: block;
+      width: 2200px;
+      max-width: none;
+      height: 150px;
+      border: 0;
+      border-radius: 0;
+      background: #080d12;
+      object-fit: fill;
+    }
+
+    .spectrum-playhead {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2px;
+      height: 150px;
+      background: #f7f8f5;
+      box-shadow: 0 0 0 1px rgba(8, 13, 18, 0.55), 0 0 8px rgba(247, 248, 245, 0.95);
+      pointer-events: none;
+      transform: translateX(0);
+      z-index: 2;
+    }
+
+    .spectrum-timeaxis {
+      position: absolute;
+      top: 150px;
+      left: 0;
+      height: 18px;
+    }
+
+    .spectrum-timeaxis .t-tick {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      padding-top: 3px;
+      border-top: 1px solid #5a646f;
+      color: #d3dae2;
+      font-size: 10px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .spectrum-timeaxis .t-tick--first {
+      transform: none;
+      margin-left: 1px;
+    }
+
+    .spectrum-xlabel {
+      padding-top: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .transcript {
+      max-height: 116px;
+      margin: 9px 0 0;
+      overflow: auto;
+      border-left: 3px solid var(--teal);
+      padding: 7px 9px;
+      background: #f4f7f4;
+      color: #273139;
+      font-size: 12px;
+      line-height: 1.42;
+      white-space: pre-line;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .control-row label {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    select {
+      min-width: 170px;
+      min-height: 38px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .metric {
+      border-left: 4px solid var(--blue);
+      background: #f4f7f8;
+      padding: 10px 11px;
+      border-radius: 6px;
+    }
+
+    .metric strong {
+      display: block;
+      color: var(--ink);
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .ci {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .table-note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 11.5pt;
+      line-height: 1.32;
+    }
+
+    table {
+      width: 100%;
+      min-width: 920px;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th:last-child,
+    td:last-child { border-right: 0; }
+
+    tr:last-child th,
+    tr:last-child td { border-bottom: 0; }
+
+    thead th {
+      background: #eef3ef;
+      font-weight: 800;
+    }
+
+    .figure-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .figure-grid img {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .figure-stack {
+      display: grid;
+      gap: 22px;
+      margin-top: 14px;
+    }
+
+    .figure-stack figure {
+      margin: 0;
+    }
+
+    .figure-stack img {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+
+    .figure-stack figcaption {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 11.5pt;
+      line-height: 1.32;
+    }
+
+    .timit-audio-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .timit-audio-row {
+      display: grid;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .timit-audio-row--reference {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .timit-audio-row--enhanced {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .timit-audio-grid .card {
+      padding: 10px;
+    }
+
+    .timit-audio-grid h3 {
+      font-size: 13pt;
+      line-height: 1.15;
+    }
+
+    .timit-audio-grid .card .tag {
+      margin: 4px 0 7px;
+      padding-left: 6px;
+      font-size: 10.5pt;
+      line-height: 1.2;
+    }
+
+    .timit-audio-grid audio {
+      min-height: 30px;
+    }
+
+    .timit-audio-grid .spectrum-figure {
+      margin-top: 6px;
+    }
+
+    .timit-audio-grid .spectrum-ylabel {
+      height: 118px;
+      font-size: 8.5pt;
+    }
+
+    .timit-audio-grid .spectrum-yticks {
+      width: 44px;
+      height: 118px;
+    }
+
+    .timit-audio-grid .spectrum-yticks span,
+    .timit-audio-grid .spectrum-timeaxis .t-tick,
+    .timit-audio-grid .spectrum-xlabel {
+      font-size: 8.5pt;
+    }
+
+    .timit-audio-grid .spectrum-scroll {
+      height: 144px;
+    }
+
+    .timit-audio-grid .spectrum,
+    .timit-audio-grid .spectrum-playhead {
+      height: 118px;
+    }
+
+    .timit-audio-grid .spectrum {
+      width: 1500px;
+    }
+
+    .timit-audio-grid .spectrum-timeaxis {
+      top: 118px;
+      height: 16px;
+    }
+
+    .timit-audio-grid .card-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 7px;
+    }
+
+    .timit-audio-grid .metric {
+      border-left-width: 3px;
+      padding: 7px 8px;
+      border-radius: 4px;
+    }
+
+    .timit-audio-grid .metric strong {
+      font-size: 15pt;
+      line-height: 1.05;
+    }
+
+    .timit-audio-grid .metric span {
+      font-size: 8.5pt;
+      line-height: 1.2;
+    }
+
+    .timit-control-row {
+      display: grid;
+      grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+      align-items: start;
+      gap: 16px;
+    }
+
+    .shared-transcript-block {
+      display: grid;
+      min-width: 0;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .transcript.timit-shared-transcript {
+      max-height: 132px;
+      margin: 0;
+      padding: 10px 12px;
+      font-size: 11.5pt;
+      font-weight: 400;
+      line-height: 1.32;
+    }
+
+    .note-list {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .note-list li {
+      border-left: 3px solid var(--teal);
+      padding-left: 10px;
+    }
+
+    body,
+    p,
+    .lead,
+    .authors,
+    .overview-card p,
+    .note-list {
+      font-size: 13pt;
+      line-height: 1.42;
+    }
+
+    .summary,
+    .site-nav a,
+    .card .tag,
+    .control-row label,
+    select,
+    table,
+    th,
+    td,
+    .metric span,
+    .ci {
+      font-size: 11.5pt;
+      line-height: 1.34;
+    }
+
+    .transcript {
+      font-size: 11.5pt;
+      line-height: 1.36;
+    }
+
+    h1 {
+      font-size: clamp(22pt, 3.2vw, 34pt);
+    }
+
+    .paper-title {
+      font-size: clamp(22pt, 3vw, 34pt);
+    }
+
+    h2 {
+      font-size: 16pt;
+    }
+
+    h3 {
+      font-size: 13pt;
+    }
+
+    .eyebrow {
+      font-size: 10pt;
+    }
+
+    .summary strong,
+    .metric strong {
+      font-size: 16pt;
+    }
+
+    .site-nav a {
+      min-height: 40px;
+      padding: 8px 12px;
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    table {
+      min-width: 1500px;
+    }
+
+    th,
+    td {
+      padding: 11px 12px;
+    }
+
+    .transcript {
+      max-height: 190px;
+      padding: 9px 10px;
+    }
+
+    .metric {
+      padding: 12px 13px;
+    }
+
+    .spectrum-ylabel,
+    .spectrum-yticks span,
+    .spectrum-timeaxis .t-tick,
+    .spectrum-xlabel {
+      font-size: 8.5pt;
+    }
+
+    .spectrum-yticks {
+      width: 42px;
+    }
+
+    @media (max-width: 1080px) {
+      .card-grid,
+      .metric-grid,
+      .figure-grid,
+      .intro-grid {
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+      }
+
+      .timit-audio-row--enhanced {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .shell { padding: 18px; }
+      header { align-items: stretch; flex-direction: column; }
+      .summary { text-align: left; }
+      h1 { font-size: 24pt; }
+      .card-grid,
+      .metric-grid,
+      .figure-grid,
+      .intro-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .timit-audio-row--reference,
+      .timit-audio-row--enhanced {
+        grid-template-columns: 1fr;
+      }
+
+      .timit-control-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">Raw audio basis</p>
+        <h1>Raw Audio Demo</h1>
+      </div>
+      <div class="summary">
+        <strong>5</strong>
+        matched MP4 clips
+      </div>
+    </header>
+
+    <nav class="site-nav" aria-label="Demo pages">
+      <a href="index.html">Overview</a>
+      <a href="dsp-comparison.html">Post-DSP Audio</a>
+      <a href="raw-rtmri.html" aria-current="page">Raw Audio</a>
+      <a href="timit-analysis.html">TIMIT Acoustic Analysis</a>
+    </nav>
+
+    <section class="panel">
+      <h2>What This Page Shows</h2>
+      <p class="lead">This page keeps the same LSS rtMRI video but replaces the soundtrack with the Raw audio and four Raw-input SE outputs. It is meant to test whether starting from the Raw signal preserves acoustic detail that may have been changed by corpus-level DSP cancellation.</p>
+      <ul class="note-list">
+        <li>The Raw track is the low-anchor for scanner-noise contamination.</li>
+        <li>The four enhanced tracks use the same Raw input, so differences are attributable to the SE model.</li>
+        <li>The synchronized spectrogram allows quick inspection of residual scanner bands, harmonic structure, and timing alignment.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <div class="card-grid">
+
+        <article class="card">
+          <h3>Raw</h3>
+          <span class="tag">Raw Audio basis</span>
+          <video controls preload="none" playsinline poster="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/poster.jpg" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/Raw.mp4" data-item="speaker_s1_raw_sample1" data-condition="Raw"></video>
+
+          <div class="spectrum-figure">
+            <div class="spectrum-ylabel">Hz</div>
+            <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+            <div class="spectrum-main">
+              <div class="spectrum-scroll" data-spectrum-scroll="speaker_s1_raw_sample1" data-condition="Raw">
+                <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/Raw_spectrum.jpg?v=axis-rtreuse-v1">
+                <span class="spectrum-playhead" aria-hidden="true"></span>
+                <div class="spectrum-timeaxis" aria-hidden="true"></div>
+              </div>
+              <div class="spectrum-xlabel">Time (s)</div>
+            </div>
+          </div>
+          <p class="transcript">This was easy for us.
+Jane may earn more money by working hard.
+She is thinner than I am.
+Bright sunshine shimmers on the ocean.
+Nothing is as offensive as innocence.
+Why yell or worry over silly items.
+Where were you while we were away?
+Are your grades higher or lower than Nancy&#x27;s.
+He will allow a rare lie.
+Will robin wear a yellow lily.</p>
+        </article>
+        <article class="card">
+          <h3>DENOISER</h3>
+          <span class="tag">Raw Audio basis</span>
+          <video controls preload="none" playsinline poster="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/poster.jpg" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/META.mp4" data-item="speaker_s1_raw_sample1" data-condition="META"></video>
+
+          <div class="spectrum-figure">
+            <div class="spectrum-ylabel">Hz</div>
+            <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+            <div class="spectrum-main">
+              <div class="spectrum-scroll" data-spectrum-scroll="speaker_s1_raw_sample1" data-condition="META">
+                <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/META_spectrum.jpg?v=axis-rtreuse-v1">
+                <span class="spectrum-playhead" aria-hidden="true"></span>
+                <div class="spectrum-timeaxis" aria-hidden="true"></div>
+              </div>
+              <div class="spectrum-xlabel">Time (s)</div>
+            </div>
+          </div>
+          <p class="transcript">This was easy for us.
+Jane may earn more money by working hard.
+She is thinner than I am.
+Bright sunshine shimmers on the ocean.
+Nothing is as offensive as innocence.
+Why yell or worry over silly items.
+Where were you while we were away?
+Are your grades higher or lower than Nancy&#x27;s.
+He will allow a rare lie.
+Will robin wear a yellow lily.</p>
+        </article>
+        <article class="card">
+          <h3>PASE</h3>
+          <span class="tag">Raw Audio basis</span>
+          <video controls preload="none" playsinline poster="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/poster.jpg" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/PASE.mp4" data-item="speaker_s1_raw_sample1" data-condition="PASE"></video>
+
+          <div class="spectrum-figure">
+            <div class="spectrum-ylabel">Hz</div>
+            <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+            <div class="spectrum-main">
+              <div class="spectrum-scroll" data-spectrum-scroll="speaker_s1_raw_sample1" data-condition="PASE">
+                <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/PASE_spectrum.jpg?v=axis-rtreuse-v1">
+                <span class="spectrum-playhead" aria-hidden="true"></span>
+                <div class="spectrum-timeaxis" aria-hidden="true"></div>
+              </div>
+              <div class="spectrum-xlabel">Time (s)</div>
+            </div>
+          </div>
+          <p class="transcript">This was easy for us.
+Jane may earn more money by working hard.
+She is thinner than I am.
+Bright sunshine shimmers on the ocean.
+Nothing is as offensive as innocence.
+Why yell or worry over silly items.
+Where were you while we were away?
+Are your grades higher or lower than Nancy&#x27;s.
+He will allow a rare lie.
+Will robin wear a yellow lily.</p>
+        </article>
+        <article class="card">
+          <h3>REUSE</h3>
+          <span class="tag">Raw Audio basis</span>
+          <video controls preload="none" playsinline poster="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/poster.jpg" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/NVIDIA.mp4" data-item="speaker_s1_raw_sample1" data-condition="NVIDIA"></video>
+
+          <div class="spectrum-figure">
+            <div class="spectrum-ylabel">Hz</div>
+            <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+            <div class="spectrum-main">
+              <div class="spectrum-scroll" data-spectrum-scroll="speaker_s1_raw_sample1" data-condition="NVIDIA">
+                <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/NVIDIA_spectrum.jpg?v=axis-rtreuse-v1">
+                <span class="spectrum-playhead" aria-hidden="true"></span>
+                <div class="spectrum-timeaxis" aria-hidden="true"></div>
+              </div>
+              <div class="spectrum-xlabel">Time (s)</div>
+            </div>
+          </div>
+          <p class="transcript">This was easy for us.
+Jane may earn more money by working hard.
+She is thinner than I am.
+Bright sunshine shimmers on the ocean.
+Nothing is as offensive as innocence.
+Why yell or worry over silly items.
+Where were you while we were away?
+Are your grades higher or lower than Nancy&#x27;s.
+He will allow a rare lie.
+Will robin wear a yellow lily.</p>
+        </article>
+        <article class="card">
+          <h3>RT-REUSE</h3>
+          <span class="tag">Raw Audio basis</span>
+          <video controls preload="none" playsinline poster="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/poster.jpg" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/RT_REUSE.mp4" data-item="speaker_s1_raw_sample1" data-condition="RT_REUSE"></video>
+
+          <div class="spectrum-figure">
+            <div class="spectrum-ylabel">Hz</div>
+            <div class="spectrum-yticks" aria-hidden="true"><span style="top:150.0px">0</span><span style="top:112.5px">2000</span><span style="top:75.0px">4000</span><span style="top:37.5px">6000</span><span style="top:0.0px">8000</span></div>
+            <div class="spectrum-main">
+              <div class="spectrum-scroll" data-spectrum-scroll="speaker_s1_raw_sample1" data-condition="RT_REUSE">
+                <img class="spectrum" alt="" loading="lazy" decoding="async" fetchpriority="low" src="demo_media/Raw-rtMRI-LSS/speaker_s1_raw_sample1/RT_REUSE_spectrum.jpg?v=axis-rtreuse-v1">
+                <span class="spectrum-playhead" aria-hidden="true"></span>
+                <div class="spectrum-timeaxis" aria-hidden="true"></div>
+              </div>
+              <div class="spectrum-xlabel">Time (s)</div>
+            </div>
+          </div>
+          <p class="transcript">This was easy for us.
+Jane may earn more money by working hard.
+She is thinner than I am.
+Bright sunshine shimmers on the ocean.
+Nothing is as offensive as innocence.
+Why yell or worry over silly items.
+Where were you while we were away?
+Are your grades higher or lower than Nancy&#x27;s.
+He will allow a rare lie.
+Will robin wear a yellow lily.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+
+    function chooseTimeStep(duration, width) {
+      const targetSpacingPx = 60;
+      const idealStep = (duration * targetSpacingPx) / width;
+      const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
+      for (const step of steps) {
+        if (step >= idealStep) return step;
+      }
+      return steps[steps.length - 1];
+    }
+
+    function formatTimeTick(value) {
+      const rounded = Math.round(value * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+
+    function renderTimeAxis(scroll, duration) {
+      if (!scroll || !Number.isFinite(duration) || duration <= 0) return;
+      const axis = scroll.querySelector(".spectrum-timeaxis");
+      const image = scroll.querySelector(".spectrum");
+      if (!axis || !image) return;
+      const width = image.clientWidth || image.getBoundingClientRect().width || image.naturalWidth;
+      if (!width) return;
+      axis.style.width = `${width}px`;
+      const step = chooseTimeStep(duration, width);
+      const ticks = [];
+      for (let index = 0; index * step <= duration + 1e-6; index += 1) {
+        const time = index * step;
+        const x = (time / duration) * width;
+        const align = index === 0 ? " t-tick--first" : "";
+        ticks.push(`<span class="t-tick${align}" style="left:${x}px">${formatTimeTick(time)}</span>`);
+      }
+      axis.innerHTML = ticks.join("");
+    }
+
+    function scrollForMedia(media) {
+      return document.querySelector(
+        `[data-spectrum-scroll="${media.dataset.item}"][data-condition="${media.dataset.condition}"]`
+      );
+    }
+
+    function updateSpectrumPosition(media, centerView = false) {
+      const scroll = scrollForMedia(media);
+      if (!scroll || !Number.isFinite(media.duration) || media.duration <= 0) return;
+      const image = scroll.querySelector(".spectrum");
+      const playhead = scroll.querySelector(".spectrum-playhead");
+      if (!image || !playhead) return;
+      const imageWidth = image.getBoundingClientRect().width || image.naturalWidth;
+      if (!imageWidth) return;
+      const progress = Math.min(Math.max(media.currentTime / media.duration, 0), 1);
+      const x = progress * imageWidth;
+      playhead.style.left = `${x}px`;
+      if (centerView || !media.paused) {
+        const maxScroll = Math.max(scroll.scrollWidth - scroll.clientWidth, 0);
+        scroll.scrollLeft = Math.min(Math.max(x - scroll.clientWidth * 0.5, 0), maxScroll);
+      }
+    }
+
+    function animateSpectrum(media) {
+      if (media.paused || media.ended) {
+        updateSpectrumPosition(media);
+        return;
+      }
+      updateSpectrumPosition(media);
+      window.requestAnimationFrame(() => animateSpectrum(media));
+    }
+
+    document.querySelectorAll("video").forEach((media) => {
+      media.addEventListener("play", () => {
+        document.querySelectorAll("video").forEach((other) => {
+          if (other !== media) other.pause();
+        });
+        updateSpectrumPosition(media, true);
+        window.requestAnimationFrame(() => animateSpectrum(media));
+      });
+      media.addEventListener("loadedmetadata", () => {
+        renderTimeAxis(scrollForMedia(media), media.duration);
+        updateSpectrumPosition(media);
+      });
+      media.addEventListener("timeupdate", () => updateSpectrumPosition(media));
+      media.addEventListener("seeked", () => updateSpectrumPosition(media, true));
+      media.addEventListener("pause", () => updateSpectrumPosition(media));
+    });
+    
+  </script>
+
+  <footer class="site-footer" style="max-width:1640px;margin:24px auto 0;padding:16px 4px 8px;color:#68717a;font-size:13px;border-top:1px solid #d8ded8;">
+    <p style="margin:0 0 6px;"><strong style="color:#182026;">Manuscript in preparation</strong> for the <em>Journal of the Acoustical Society of America</em> (JASA).</p>
+    <p style="margin:0;">Source and updates: <a href="https://github.com/ag027592/rtmri-speech-enhancement" style="color:#0d7774;">github.com/ag027592/rtmri-speech-enhancement</a>
+    · Demo media are illustrative excerpts from public USC rtMRI corpora and remain subject to their original licenses.</p>
+  </footer>
+
+</body>
+</html>
