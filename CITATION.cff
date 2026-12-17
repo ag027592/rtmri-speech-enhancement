@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this demo or the accompanying study, please cite it as below."
-title: "Evaluating the Efficacy of Modern Speech Enhancement on Real-Time MRI Speech: A Multi-Task Benchmark and Open Resource"
+title: "Navigating Speech Enhancement for Real-Time MRI: A Systematic Assessment of Signal Quality, Source Preservation, and Downstream Tasks"
 type: software
 authors:
   - family-names: Chou
@@ -42,5 +42,5 @@ keywords:
 abstract: >-
   Interactive demo accompanying a multi-task benchmark of modern speech
   enhancement systems (DENOISER, PASE, REUSE, RT-REUSE) on real-time MRI
-  speech audio. Manuscript in preparation for the Journal of the Acoustical
+  speech audio. Accepted to the Journal of the Acoustical
   Society of America (JASA).

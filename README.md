@@ -1,7 +1,7 @@
 # Evaluating Speech Enhancement on Real-Time MRI Speech
 
 [![Demo](https://img.shields.io/badge/Demo-live-0d7774?style=flat-square)](https://huangchengchou.com/rtmri-speech-enhancement/)
-[![Status](https://img.shields.io/badge/Status-manuscript%20in%20preparation-b87a1d?style=flat-square)](https://github.com/ag027592/rtmri-speech-enhancement)
+[![Status](https://img.shields.io/badge/JASA-accepted%20Nov%202026-0d7774?style=flat-square)](https://github.com/ag027592/rtmri-speech-enhancement)
 [![License](https://img.shields.io/badge/License-MIT%20(code)-green?style=flat-square)](LICENSE)
 
 Interactive project page for:
@@ -9,8 +9,8 @@ Interactive project page for:
 > Huang-Cheng Chou, Sean Foley, Haley Hsu, Kevin Huang, Szu-Jui Chen, Rong Chao,
 > Louis Goldstein, Khalil Iskarous, Dani Byrd, Yu Tsao, Sudarsana Reddy Kadiri,
 > John H. L. Hansen, and Shrikanth S. Narayanan,
-> **"Evaluating the Efficacy of Modern Speech Enhancement on Real-Time MRI Speech:
-> A Multi-Task Benchmark and Open Resource,"** manuscript in preparation for
+> **"Navigating Speech Enhancement for Real-Time MRI: A Systematic Assessment of
+> Signal Quality, Source Preservation, and Downstream Tasks,"** accepted to
 > the *Journal of the Acoustical Society of America* (JASA).
 
 **Live demo:** https://huangchengchou.com/rtmri-speech-enhancement/
@@ -61,7 +61,7 @@ rtmri-speech-enhancement/
 
 This Phase-1 release is the **interactive demo only**. Evaluation scripts,
 full enhanced-audio archives, and reproducibility manifests will be added as
-the manuscript approaches submission / acceptance.
+they are ready for release.
 
 ## Local preview
 
@@ -85,16 +85,17 @@ Then open `http://localhost:8080/`.
 
 ## Citation
 
-Until a preprint / DOI is available, please cite this repository:
+Please cite the paper (preprint: [arXiv:2608.16125](https://arxiv.org/abs/2608.16125)):
 
 ```bibtex
 @misc{chou2026rtmri,
-  title        = {Evaluating the Efficacy of Modern Speech Enhancement on Real-Time {MRI} Speech: A Multi-Task Benchmark and Open Resource},
+  title        = {Navigating Speech Enhancement for Real-Time {MRI}: A Systematic Assessment of Signal Quality, Source Preservation, and Downstream Tasks},
   author       = {Chou, Huang-Cheng and Foley, Sean and Hsu, Haley and Huang, Kevin and Chen, Szu-Jui and Chao, Rong and Goldstein, Louis and Iskarous, Khalil and Byrd, Dani and Tsao, Yu and Kadiri, Sudarsana Reddy and Hansen, John H. L. and Narayanan, Shrikanth S.},
   year         = {2026},
-  howpublished = {GitHub repository},
-  note         = {Manuscript in preparation for JASA},
-  url          = {https://github.com/ag027592/rtmri-speech-enhancement}
+  note         = {Accepted to the Journal of the Acoustical Society of America},
+  eprint       = {2608.16125},
+  archivePrefix = {arXiv},
+  url          = {https://arxiv.org/abs/2608.16125}
 }
 ```
 
